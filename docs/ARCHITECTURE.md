@@ -31,7 +31,13 @@ split up.
 
 **Several animals.** `AppModel` holds what they share (time, pause, hiding), a `Companion` is one of them: its file, its figure and its
 life. Each has a numbered folder (`pets/1/pet.json`), a window and a planner of its own, so one never breaks another. They know of each
-other only so much that they do not settle down on top of each other.
+other only so much that they do not settle down on top of each other, and that two can meet.
+
+**Playing.** `PetBrain` has a queue of errands: go somewhere, then do a few things there. A `Game` (ball, treat) and a `Meeting` (two
+animals) in `Play.swift` only add the next errands when the queue is empty. Anything the owner does ends them at once (`stopPlay`).
+
+**Accessories** are parts like any other (`Wear`). What is saved is the owner's choice (`Outfit`); the hat for a special day (`Feast`) is
+only added when the animal is shown.
 
 **Saved files are never thrown away.** A file that cannot be understood is set aside, one from a newer version is left alone.
 
@@ -46,6 +52,7 @@ other only so much that they do not settle down on top of each other.
 | `scripts/release.sh 0.2.0` | Everything for a release into `dist/`; needs the owner's signing key |
 | `scripts/perf.sh` | CPU and memory of all species, about a minute; shows animals on your desktop |
 | `scripts/render.sh .build/release/Loppy --sheet out.png --species dog` | All poses in one picture |
+| `… --wardrobe out.png`, `… --habits out.png` | Accessories, and the poses for habits and playing |
 | `… --portraits out.png`, `… --ui out.png` | Sample coats, all windows |
 | `… --analyze photo.jpg --species cat --out out.png` | What the photo analysis sees |
 | `.build/release/Loppy --demo normal --species cat --seconds 20` | An animal without the app around it |

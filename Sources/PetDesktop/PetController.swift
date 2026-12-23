@@ -13,13 +13,13 @@ public final class PetController {
     let pet = PetLayer()
     private let lookout: Lookout
     private(set) var hit: HitPanel!
-    private(set) var brain: PetBrain<SystemRandomNumberGenerator>
+    var brain: PetBrain<SystemRandomNumberGenerator>
     private(set) var step: PetStep?
     private var stepStart: CFTimeInterval = 0
     private(set) var timer: Timer?
     private(set) var follower: Timer?
-    private var look: PetAppearance
-    private var unit: CGFloat
+    private(set) var look: PetAppearance
+    private(set) var unit: CGFloat
     public private(set) var height: CGFloat
     private var name: String?
     private var tagWidth: CGFloat = 0
@@ -30,12 +30,25 @@ public final class PetController {
     private var aside: CGFloat = 0          // see `call`
     /// The other animals on the desktop. It does not settle down right on top of one of them.
     public var others: () -> [PetController] = { [] }
+    /// A ball or something good is out, or it is up to something with another animal; see `Play.swift`.
+    var game: Game?
+    var meeting: Meeting?
+    var lastMeeting: CFTimeInterval = 0
+    var nudgeTimer: Timer?, toyTimer: Timer?
+    /// How likely it is to look for company when it has nothing to do; more or less than that is for tests.
+    var sociability = 0.12
+    /// The time of day, 0..<24.
+    var hour: () -> Double? = {
+        let c = Calendar.current.dateComponents([.hour, .minute], from: .now)
+        return Double(c.hour ?? 12) + Double(c.minute ?? 0) / 60
+    }
+    private var lastGreeting: CFTimeInterval = 0
     private var dodges = 0                  // steps aside in a row
     private var lastMouse = CGPoint.zero
     /// It has somewhere to be seen: called by the owner (in front of all windows for that time), or on its way out
     /// from behind them.
-    private enum Outing { case none, called, escaping }
-    private var outing = Outing.none
+    enum Outing { case none, called, escaping }
+    private(set) var outing = Outing.none
     private var isSummoned = false          // the planner knows where it goes
     private(set) var outingTimer: Timer?
     private var buriedAt: CFTimeInterval = 0
@@ -57,6 +70,8 @@ public final class PetController {
 
     /// The screen with the Dock, else the main one; without any display the last one.
     var screen: CGRect { dock.screen ?? dock.screens().first?.frame ?? brain.world.screen }
+    /// Debug: the same for pictures.
+    public var screenFrame: CGRect { screen }
     /// For tests: every step takes so many times less.
     var speed = 1.0
     var brainMode: PetBrain<SystemRandomNumberGenerator>.Mode { get { brain.mode } set { brain.mode = newValue } }
@@ -89,6 +104,7 @@ public final class PetController {
         lookout.onApps = { [weak self] in self?.dock.appsChanged() }
         lookout.onBeat = { [weak self] in self?.beat() }
         ignoresOcclusion = sight != .seen
+        if sight == .none { hour = { nil } }
         if sight != .none { observeDisplays() }
         if sight == .seen { if Session.isLocked { _ = absence.set(.locked, true) }; observeAbsence() }
     }
@@ -128,6 +144,7 @@ public final class PetController {
         unit = height / PetShape.height(look.species)
         drawnHeight = height
         brain = PetBrain(world: old.world, species: look.species, scale: height / 72, x: x, rng: SystemRandomNumberGenerator())
+        stopPlay()
         brain.mode = old.mode; brain.activity = old.activity; brain.isWeak = old.isWeak; brain.reduceMotion = old.reduceMotion
         CATransaction.begin(); CATransaction.setDisableActions(true)
         pet.root.transform = CATransform3DIdentity
@@ -175,6 +192,7 @@ public final class PetController {
         set {
             guard newValue != brain.isWeak else { return }
             brain.isWeak = newValue
+            if newValue { stopPlay() }
             hurry()
         }
     }
@@ -183,7 +201,7 @@ public final class PetController {
     public var isDead = false {
         didSet {
             guard isDead != oldValue else { return }
-            if isDead { waiting = []; takeBowl(); callNext = false; petNext = false }
+            if isDead { stopPlay(); waiting = []; takeBowl(); callNext = false; petNext = false }
             stillChanged()
         }
     }
@@ -192,7 +210,7 @@ public final class PetController {
     public var paused = false {
         didSet {
             guard paused != oldValue else { return }
-            if paused { bowl?.isKnown = false; bowlTimer?.invalidate(); bowlTimer = nil }
+            if paused { stopPlay(); bowl?.isKnown = false; bowlTimer?.invalidate(); bowlTimer = nil }
             stillChanged()
         }
     }
@@ -209,6 +227,7 @@ public final class PetController {
     /// cursor, when several come at once.
     public func call(aside d: CGFloat = 0) {
         guard absence.isEmpty || absence == .buried, !isStill, carried == nil else { return }
+        stopPlay()
         aside = d
         goOut(.called)
         // The bowl first, then the cursor – where it is by then.
@@ -222,14 +241,14 @@ public final class PetController {
         isSummoned = true
     }
 
-    private func goOut(_ o: Outing) {
+    func goOut(_ o: Outing) {
         outing = o; isSummoned = false
         endOuting(in: 30)                           // whatever happens on the way
         away(.buried, false)
         relevel()
     }
 
-    private func endOuting(in seconds: Double) {
+    func endOuting(in seconds: Double) {
         outingTimer?.invalidate()
         let t = Timer(timeInterval: seconds, repeats: false) { [weak self] _ in MainActor.assumeIsolated { self?.endOuting() } }
         t.tolerance = seconds * 0.1
@@ -315,7 +334,7 @@ public final class PetController {
         var isKnown = false
     }
     private(set) var bowl: Bowl?
-    private var waiting: [Treat] = []
+    private(set) var waiting: [Treat] = []
     private(set) var bowlTimer: Timer?
     /// A bowl nobody came to goes away.
     var patience: TimeInterval = 45
@@ -325,6 +344,7 @@ public final class PetController {
     /// animal is hidden the bowl waits for it to come back, while it is paused the bowl stands there until it wakes up.
     public func serve(_ t: Treat) {
         guard !isDead, waiting.count < 3 else { return }        // the values are the caller's; more bowls would only take ages
+        stopPlay()
         waiting.append(t)
         nextBowl()
     }
@@ -346,6 +366,7 @@ public final class PetController {
 
     /// Keeps the bowl on the ground: the Dock came or went under it, or the screen changed.
     private func moveBowl(always: Bool = false) {
+        moveToy(always: always)
         guard let b = bowl else { return }
         let p = brain.place(b.at.x)
         guard always || p != b.at else { return }
@@ -369,11 +390,14 @@ public final class PetController {
             callNext = false
             summon(to: NSEvent.mouseLocation.x + aside)
         }
+        brain.hour = hour()
+        if bowl == nil, !brain.isBusy { playOn() }
         let s = brain.next()
+        if s.pose == .eat, game?.toy == .snack { return s }
         // Arrived too late: no eating from the bare floor.
         if isMeal(s) { return bowl?.treat != (s.pose == .eat ? .food : .water) ? brain.stay(.idle, 1) : s }
         // A few steps only: in a crowd with no room left it stays.
-        if isRest(s), !isSummoned, outing == .none, dodges < 4, brain.mode == .normal, !brain.isWeak, let x = tooClose() {
+        if isRest(s), !isSummoned, outing == .none, game == nil, meeting == nil, dodges < 4, brain.mode == .normal, !brain.isWeak, let x = tooClose() {
             dodges += 1
             return brain.stepAside(from: x)
         }
@@ -431,6 +455,7 @@ public final class PetController {
         timer = nil; follower = nil; bowlTimer = nil
         bowl?.isKnown = false
         petNext = false; callNext = false
+        stopPlay()
         step = nil
         endOuting()
         stage.place(brain.position)         // where the last step would have ended
@@ -466,7 +491,7 @@ public final class PetController {
 
     private func isMeal(_ s: PetStep) -> Bool { s.pose == .eat || s.pose == .drink }
     /// Standing, sitting, lying: can be cut short at any time.
-    private func isRest(_ s: PetStep) -> Bool { s.from == s.to && s.apex == 0 && !isMeal(s) && s.pose != .land && s.pose != .fall }
+    func isRest(_ s: PetStep) -> Bool { s.from == s.to && s.apex == 0 && !isMeal(s) && s.pose != .land && s.pose != .fall }
 
     /// The pose of an animal that stays where it is – for ever when it is dead or paused.
     private func settle(facing: Bool? = nil) {
@@ -476,7 +501,7 @@ public final class PetController {
     }
 
     /// Ends a rest early because there is something to do.
-    private func hurry() {
+    func hurry() {
         guard absence.isEmpty, carried == nil, !isStill, halt() else { return }
         run(plan())
     }
@@ -506,6 +531,7 @@ public final class PetController {
         follow(s)
         timer?.invalidate(); timer = nil
         onStep?(s)
+        played(s)
         if isSummoned, isRest(s) { isSummoned = false; endOuting(in: outing == .called ? 4 : 0.5) }     // arrived
         if forever { return }                           // dead or paused: nothing to wait for
         let t = Timer(timeInterval: s.duration, repeats: false) { [weak self] _ in MainActor.assumeIsolated { self?.finished() } }
@@ -516,11 +542,12 @@ public final class PetController {
 
     private func finished() {
         guard carried == nil, absence.isEmpty, let s = step else { return }
-        if isMeal(s) { takeBowl(); nextBowl() }
+        if s.pose == .eat, game?.toy == .snack { eatenUp() } else if isMeal(s) { takeBowl(); nextBowl() }
         if s.pose != .fall, buryIfCovered(landed: true) { return }
         if isStill { settle(); return }
         if s.pose == .fall { run(brain.stay(.land, 0.28)); return }
         if petNext, s.from != s.to || s.apex > 0 || s.pose == .land { petNext = false; run(brain.stay(.petted, 1.5)); return }
+        if s.pose == .petted, look.species == .rabbit, !isWeak, !brain.reduceMotion, Double.random(in: 0..<1) < 0.4 { run(brain.joy()); return }
         nextBowl()
         if step == s { run(plan()) }
     }
@@ -537,10 +564,33 @@ public final class PetController {
         if absence == .buried { comeOut() }
         // The cursor comes near a dozing animal: it wakes up. Looking once a second is enough and cheaper than
         // being told about every move.
-        guard absence.isEmpty, let s = step, s.pose == .sleep, !isStill else { return }
+        guard absence.isEmpty, let s = step, !isStill, carried == nil else { return }
         let m = NSEvent.mouseLocation
+        defer { lastMouse = m }
+        guard s.pose == .sleep else { watch(m, s); return }
         if m != lastMouse, box(s.to, right: s.facingRight).insetBy(dx: -60, dy: -60).contains(m) { run(brain.wake()) }
-        lastMouse = m
+    }
+
+    /// A cat's eyes follow the cursor, a dog is glad when it comes close. Once a second is enough for both.
+    private func watch(_ m: CGPoint, _ s: PetStep) {
+        guard isRest(s), sight == .seen, !isWeak, !brain.reduceMotion, game == nil, meeting == nil, outing == .none else { return }
+        let b = box(s.to, right: s.facingRight), head = CGPoint(x: s.facingRight ? b.maxX - b.width * 0.2 : b.minX + b.width * 0.2, y: b.maxY - b.height * 0.25)
+        let dx = m.x - head.x, dy = m.y - head.y, far = hypot(dx, dy), now = CACurrentMediaTime()
+        switch look.species {
+        case .cat where [.idle, .sit, .lie].contains(s.pose):
+            guard far < 420, far > 12 else { pet.glance(0); return }
+            guard m != lastMouse else { return }
+            if (dx > 0) != s.facingRight, abs(dx) > 90 {        // behind it: it turns around
+                brain.turn(to: m.x)
+                run(brain.stay(s.pose, max(2, s.duration - (now - stepStart))))
+            } else { pet.glance(min(24, max(-20, atan2(dy, abs(dx)) * 180 / .pi * 0.55))) }
+        case .dog where [.idle, .sit, .lie, .lounge].contains(s.pose):
+            guard m != lastMouse, b.insetBy(dx: -50, dy: -50).contains(m), now - lastGreeting > 40 else { return }
+            lastGreeting = now
+            brain.turn(to: m.x)
+            run(brain.stay(.greet, PetBrain<SystemRandomNumberGenerator>.takes(.greet)))
+        default: break
+        }
     }
 
     // MARK: The click panel
@@ -600,6 +650,7 @@ public final class PetController {
         timer = nil; follower = nil
         petNext = false
         bowl?.isKnown = false
+        stopPlay()
         step = nil
         endOuting()
         carried = p
@@ -749,7 +800,7 @@ public final class PetController {
 
     isolated deinit {
         for (c, o) in observers { c.removeObserver(o) }
-        for t in [timer, follower, bowlTimer, outingTimer, redrawTimer] { t?.invalidate() }
+        for t in [timer, follower, bowlTimer, outingTimer, redrawTimer, nudgeTimer, toyTimer] { t?.invalidate() }
         lookout.stop(); dock.stop(); hit.hide()
         stage.window.orderOut(nil)
     }

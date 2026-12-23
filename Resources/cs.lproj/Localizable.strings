@@ -306,8 +306,11 @@
 "%@ %@ is available" = "Je k dispozici %@ %@";
 "You have version %@." = "Máš verzi %@.";
 "%@ is updated" = "%@ je aktualizovaný";
-"macOS takes an updated %@ for a new app, so please allow Accessibility access once more. Your pet needs it to know exactly where the Dock is." = "macOS bere aktualizovaný %@ jako novou aplikaci, proto prosím znovu povol Zpřístupnění. Mazlíček díky němu přesně ví, kde je Dock.";
-"In System Settings, select %@ in the list and remove it with the minus button. Then come back and allow it again." = "V Nastavení systému vyber v seznamu %@ a odeber ho tlačítkem minus. Potom se sem vrať a znovu ho povol.";
+"One thing is left: allow Accessibility once more" = "Zbývá jedna věc: znovu povolit Zpřístupnění";
+"macOS takes an updated %@ for a new app. Your pet needs the access to know exactly where the Dock is. Without it, it walks around too, it just guesses." = "macOS bere aktualizovaný %@ jako novou aplikaci. Díky povolení mazlíček přesně ví, kde je Dock. Běhá i bez něj, jen polohu Docku odhaduje.";
+"1. Open Settings and select %@ in the list. The switch looks on, but it belongs to the old version." = "1. Otevři Nastavení a v seznamu označ %@. Přepínač vypadá zapnutý, ale patří ke staré verzi.";
+"2. Remove it with the minus button below the list." = "2. Odeber ho tlačítkem minus pod seznamem.";
+"3. Come back here, click Allow and turn %@ on." = "3. Vrať se sem, klikni na Povolit a zapni %@.";
 "There are no notes for this version." = "K této verzi nejsou žádné poznámky.";
 "Downloading…" = "Stahuji…";
 "Installing…" = "Instaluji…";
@@ -354,3 +357,39 @@
 "Made by %@" = "Autor: %@";
 "Website" = "Web";
 "GitHub" = "GitHub";
+
+/* Accessories */
+"Accessories" = "Doplňky";
+"Around the Neck" = "Na krk";
+"On the Head" = "Na hlavu";
+"Color Around the Neck" = "Barva na krku";
+"Color on the Head" = "Barva na hlavě";
+"Color %lld" = "Barva %lld";
+"Nothing" = "Nic";
+"Collar" = "Obojek";
+"Scarf" = "Šála";
+"Bandana" = "Šátek";
+"Bow Tie" = "Motýlek";
+"Santa Hat" = "Vánoční čepička";
+"Winter Hat" = "Zimní čepice";
+"Party Hat" = "Párty klobouček";
+"Bow" = "Mašle";
+"Flower" = "Květina";
+"Dress up on special days" = "Strojit se na zvláštní dny";
+"A Santa hat in December, a party hat on the day it moved in." = "V prosinci vánoční čepička, ve výročí nastěhování párty klobouček.";
+"It is December, so your pet has a Santa hat on. It takes it off in January." = "Je prosinec, a tak má mazlíček vánoční čepičku. V lednu si ji sundá.";
+"Your pet moved in on this day, so today it has a party hat on." = "V tenhle den se mazlíček nastěhoval, a tak má dnes párty klobouček.";
+
+/* Playing, pictures and moving to another Mac */
+"Throw Ball" = "Hodit míček";
+"Give Treat" = "Dát pamlsek";
+"From a File…" = "Ze souboru…";
+"Save as" = "Uložit jako";
+"Picture…" = "Obrázek…";
+"File…" = "Soubor…";
+"The picture has no background. The file takes your pet to another Mac; there are no photos in it." = "Obrázek má průhledné pozadí. Se souborem se mazlíček přestěhuje na jiný Mac, fotky v něm nejsou.";
+"With you since %@" = "S tebou od %@";
+"The picture couldn't be saved." = "Obrázek se nepodařilo uložit.";
+"There is no room for another pet. Up to %lld can live here at once." = "Na dalšího mazlíčka už není místo. Najednou jich tu může bydlet nejvýš %lld.";
+"This pet comes from a newer version of %@. Install the latest version and try again." = "Tenhle mazlíček je z novější verze aplikace %@. Nainstaluj nejnovější verzi a zkus to znovu.";
+"This file has no pet in it." = "V tomhle souboru žádný mazlíček není.";

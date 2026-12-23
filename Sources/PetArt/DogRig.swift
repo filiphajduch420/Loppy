@@ -67,7 +67,9 @@ struct DogRig: QuadRig {
     }
 
     private static let nearEar = CGPoint(20, 81), farEar = CGPoint(33, 83)
-    var joints: HeadJoints { HeadJoints(earNear: Self.nearEar, earFar: Self.farEar, eye: form.eye, mouth: form.mouth) }
+    var joints: HeadJoints { HeadJoints(earNear: Self.nearEar, earFar: Self.farEar, eye: form.eye, mouth: form.mouth,
+                                         crown: CGPoint(27.5, skull.boundingBoxOfPath.maxY - 3), hatSize: 1.08, yawn: yawn) }
+    private var yawn: CGPoint { CGPoint(form.smile.0.x - 6.5, form.smile.0.y - 2.4) }
     var bareHead: CGRect { form.skull.boundingBoxOfPath.union(look.ears == .upright ? ear(near: true).outer.boundingBoxOfPath.union(ear(near: false).outer.boundingBoxOfPath) : .null) }
 
     // MARK: Head
@@ -246,6 +248,7 @@ struct DogRig: QuadRig {
                 face(c)
             },
             RigPart(id: .eye, path: CGPath(ellipseIn: eyeBox.insetBy(dx: -1, dy: -1), transform: nil), outline: nil) { eye($0) },
+            FacePaint.mouth(at: yawn, width: 11, height: 11),
             FacePaint.eyelid(at: form.eye, width: 9 * form.eyeSize, on: lid),
             ear(true),
         ])

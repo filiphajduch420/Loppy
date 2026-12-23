@@ -27,7 +27,7 @@ public struct Life: Codable, Equatable, Sendable {
         public static let starvesWithoutOne = 12 * hour, starvesWithoutBoth = 6 * hour
         /// Health from 0 to 100 while both supplies are above `recoversAbove`.
         public static let recovers = 4 * hour, recoversAbove = 25.0
-        public static let serving = 50.0, revived = 60.0
+        public static let serving = 50.0, bite = 10.0, revived = 60.0
         /// Alerts are raised below these; an animal with health below `lowHealth` is also weak.
         public static let lowSupply = 20.0, lowHealth = 25.0
     }
@@ -109,6 +109,12 @@ public struct Life: Codable, Equatable, Sendable {
         case .food: vitals.food = min(100, vitals.food + Rules.serving)
         case .water: vitals.water = min(100, vitals.water + Rules.serving)
         }
+    }
+
+    /// A treat is a bite, not a meal.
+    public mutating func snack() {
+        guard mode == .survival, !vitals.isDead else { return }
+        vitals.food = min(100, vitals.food + Rules.bite)
     }
 
     /// Only for a dead animal; a living one would lose what it has.

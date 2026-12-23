@@ -44,7 +44,8 @@ private func version1(_ extra: String = "") -> String {
         #expect(s.load() == .none)
         var life = Life(mode: .survival)
         life.advance(active: 12_345)
-        let p = SavedPet(name: "Micka „Žlutá“ 🐈", appearance: look, height: 101.5, showsName: true, activity: .playful, life: life)
+        let p = SavedPet(name: "Micka „Žlutá“ 🐈", appearance: look, height: 101.5, showsName: true, activity: .playful, life: life,
+                         since: Date(timeIntervalSinceReferenceDate: 800_000_000), celebrates: false)
         try s.save(p)
         #expect(s.load() == .pet(p))
         try s.delete()
@@ -110,7 +111,7 @@ private func version1(_ extra: String = "") -> String {
 /// Wrong permissions, for example after moving to a new Mac: the animal must be there again once they are right.
 @Test func aFileThatCannotBeReadStaysWhereItIs() throws {
     try withStore { s in
-        let p = SavedPet(name: "Test", appearance: look)
+        let p = SavedPet(name: "Test", appearance: look, since: Date(timeIntervalSinceReferenceDate: 800_000_000))
         try s.save(p)
         let fm = FileManager.default
         try fm.setAttributes([.posixPermissions: 0], ofItemAtPath: s.file.path)

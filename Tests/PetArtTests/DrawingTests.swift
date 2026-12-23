@@ -140,6 +140,34 @@ private func assembled(_ parts: [PetRenderer.PartImage], _ look: PetAppearance, 
     }
 }
 
+/// The same with something on: every neckwear and hat on every kind of body, in every pose.
+@Test(arguments: Species.allCases) func dressedAnimalsAreWholeToo(_ s: Species) throws {
+    var i = 0
+    for base in [Samples.standard(s)] + Samples.kinds(s).map(\.1) + (s == .rabbit ? [Samples.lop, Samples.dutch] : []) {
+        for (n, neck) in Outfit.Neck.allCases.enumerated() {
+            var look = base
+            look.outfit = Outfit(neck: neck, neckColor: Outfit.red, hat: Outfit.Hat.allCases[(n + i) % Outfit.Hat.allCases.count], hatColor: Outfit.blue)
+            let parts = PetRenderer.layers(look, unit: 0.55, scale: 1)
+            for pose in PetPose.allCases {
+                i += 1
+                let u = [0.5, 0.27, 0.72, 0.35][i % 4]
+                let img = try #require(assembled(parts, look, s.rig.pose(pose, at: u), unit: 0.55)), (sizes, cut) = pieces(img)
+                #expect(sizes.count == 1, "\(name(look)) \(look.outfit.neck) \(look.outfit.hat) \(pose) at \(u): \(sizes)")
+                #expect(!cut, "\(name(look)) \(look.outfit.neck) \(look.outfit.hat) \(pose) at \(u) is cut off")
+            }
+        }
+    }
+}
+
+@Test func toysAndTreatsAreDrawn() throws {
+    let b = try #require(Prop.ball(unit: 0.5, scale: 2))
+    #expect(ink(b.image).count > 80 && !ink(b.image).touchesEdge)
+    for s in Species.allCases {
+        let p = try #require(Prop.snack(s, unit: 0.5, scale: 2))
+        #expect(ink(p.image).count > 80, "\(s)")
+    }
+}
+
 // MARK: Movements over time
 
 /// A step of a species in rig units, as `PetLayer` plays it.
@@ -197,7 +225,7 @@ private func outline(_ rig: any Rig, _ parts: [RigPart], _ p: RigPose) -> CGRect
 @Test(arguments: Species.allCases) func movementsAreSmooth(_ s: Species) {
     let dt = 1.0 / 120, rigs = ([Samples.standard(s)] + Samples.kinds(s).map(\.1)).map(\.rig)
     var moves: [Movement] = [], last = RigPose()
-    for p in [PetPose.sit, .petted, .lie, .idle, .eat, .sleep, .special, .weak, .jump] {
+    for p in [PetPose.sit, .petted, .lie, .idle, .eat, .sleep, .stretch, .special, .yawn, .lounge, .greet, .sniff, .stalk, .nudge, .weak, .jump] {
         let m = Movement(s, p, from: last, duration: 2)
         moves.append(m); last = m.joints(at: p == .petted ? 0.9 : m.length)
     }

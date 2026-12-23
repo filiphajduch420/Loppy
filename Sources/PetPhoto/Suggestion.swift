@@ -20,7 +20,10 @@ extension PhotoAnalyzer {
             c[region] = merged(readings.compactMap { $0.samples[region].map { ($0.color, $0.weight) } })
         }
         var back = c[.back] ?? c[.face] ?? c[.belly] ?? OKLab(PetColor(0xB08D6A))
-        let marks = marking(species, c, back: back, readings)
+        // The body comes from the breed when that is clear; ears seen in the photos win over those of the breed.
+        let guess = kind(species, from: readings), body = guess.isSure ? guess.kind?.traits : nil
+        var marks = marking(species, c, back: back, readings)
+        if marks.pattern == .solid, guess.breed == "german_shepherd", let dark = shepherdsEnds(c, back: back) { marks = (.points, dark, nil) }
         if let base = marks.base { back = base }
         var face = c[.face] ?? back
         // On a coat with points an unseen end is as dark as the seen ones.
@@ -46,9 +49,6 @@ extension PhotoAnalyzer {
         let pink = OKLab(PetColor(0xE0A09C))
         let inner = OKLab.mean([(pink, species == .dog ? 0.4 : 0.6), (ears, species == .dog ? 0.6 : 0.4)]) ?? pink
 
-        // The body comes from the breed when that is clear; ears seen in the photos win over those of the breed.
-        let guess = kind(species, from: readings), body = guess.isSure ? guess.kind?.traits : nil
-
         return PetAppearance(species: species, colors: [
             .back: back.color, .belly: belly.color, .face: face.color, .muzzle: muzzle.color, .ears: ears.color,
             .innerEars: inner.color, .paws: paws.color, .tail: tail.color,
@@ -60,6 +60,15 @@ extension PhotoAnalyzer {
     }
 
     // MARK: Markings
+
+    /// The dark ends of a German shepherd have the hue of its coat in the shade, so without a pose the colors alone don't
+    /// tell. The breed does – unless the coat is not tan, or an end was seen that is not dark.
+    private static func shepherdsEnds(_ c: [CoatRegion: OKLab], back: OKLab) -> OKLab? {
+        guard back.L > 0.5, back.L < 0.85, back.chroma > 0.04 else { return nil }
+        let seen = [c[.ears], c[.muzzle], c[.paws]].compactMap { $0 }
+        guard seen.allSatisfy({ back.L - $0.L > 0.15 }) else { return nil }
+        return OKLab.mean(seen.map { ($0, 1) }) ?? OKLab(PetColor(0x3B2F2B))
+    }
 
     private static func marking(_ species: Species, _ c: [CoatRegion: OKLab], back: OKLab, _ readings: [PhotoReading])
         -> (pattern: CoatPattern, color: OKLab, base: OKLab?) {

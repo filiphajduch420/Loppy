@@ -22,6 +22,20 @@ public enum PoseSheet {
         (.special, 0.75), (.dead, 0),
     ]
 
+    /// The habits: rows of the standard animal and a few others.
+    public static func habits(_ species: Species, unit: CGFloat = 1.7) -> CGImage? {
+        let box = species.rig.canvas, w = box.width * unit * 0.86, h = box.height * unit * 0.86
+        let poses: [(PetPose, Double)] = [(.lounge, 0), (.yawn, 0.5), (.stretch, 0.5), (.greet, 0.5), (.sniff, 0.44), (.stalk, 0.6), (.nudge, 0.4), (.nudge, 0.62)]
+        let looks = [Samples.standard(species)] + Array(Samples.all(species).prefix(5).dropFirst(3)) + Array(Samples.kinds(species).map(\.1).dropFirst(2).prefix(2))
+        guard let c = PetRenderer.context(Int(w * CGFloat(poses.count)), Int(h * CGFloat(looks.count))) else { return nil }
+        c.setFillColor(PetColor(0xDDE6EE).cg); c.fill(CGRect(x: 0, y: 0, width: c.width, height: c.height))
+        for (r, look) in looks.enumerated() { for (i, p) in poses.enumerated() {
+            c.saveGState(); c.translateBy(x: (CGFloat(i) + 0.5) * w - box.midX * unit, y: CGFloat(looks.count - 1 - r) * h + 12 * unit)
+            PetRenderer.draw(look, species.rig.pose(p.0, at: p.1), in: c, unit: unit); c.restoreGState()
+        } }
+        return c.makeImage()
+    }
+
     /// Rows are coats, once on a light and once on a dark background. The last columns are a walk (rabbit: creeping).
     public static func render(_ looks: [PetAppearance], unit: CGFloat = 0.9) -> CGImage? {
         guard let species = looks.first?.species else { return nil }
@@ -68,6 +82,36 @@ public enum PoseSheet {
                     c.translateBy(x: (Double(i) + 0.5) * wide / Double(r.looks.count) - l.0.rig.body.midX * u + 6 * unit, y: top + 6 * unit)
                     PetRenderer.draw(l.0, RigPose(), in: c, unit: u); c.restoreGState()
                 }
+            }
+        }
+        return c.makeImage()
+    }
+
+    /// Everything there is to wear on different bodies, and one outfit in every pose. Light and dark alternate.
+    public static func wardrobe(_ species: Species, unit: CGFloat = 1.5) -> CGImage? {
+        let box = species.rig.canvas, w = box.width * unit * 0.86, h = box.height * unit * 0.92
+        var rows: [[(PetAppearance, RigPose)]] = [], n = 0
+        let looks = Samples.all(species) + Samples.kinds(species).map(\.1)
+        let things = Outfit.Neck.allCases.dropFirst().map { Outfit(neck: $0) } + Outfit.Hat.allCases.dropFirst().map { Outfit(hat: $0) }
+        for turn in 0..<3 {
+            rows.append(things.enumerated().map { i, o in
+                var l = looks[(i + turn * 5) % looks.count]; l.outfit = o
+                l.outfit.neckColor = Outfit.colors[n % 8]; l.outfit.hatColor = o.hat == .santa ? Outfit.red : Outfit.colors[(n + 3) % 8]; n += 1
+                return (l, RigPose())
+            })
+        }
+        let poses = columns.filter { $0.0 != .idle && $0.0 != .dead }
+        for (neck, hat, part) in [(Outfit.Neck.collar, Outfit.Hat.santa, 0), (.scarf, .beanie, 1)] {
+            var l = Samples.standard(species); l.outfit = Outfit(neck: neck, neckColor: Outfit.blue, hat: hat)
+            rows.append(poses.dropFirst(part * 7).prefix(9).map { (l, species.rig.pose($0.0, at: $0.1)) })
+        }
+        guard let c = PetRenderer.context(Int(w * 9), Int(h * CGFloat(rows.count))) else { return nil }
+        for (r, row) in rows.enumerated() {
+            let y = CGFloat(rows.count - 1 - r) * h
+            c.setFillColor(PetColor(r % 2 == 0 ? 0xDDE6EE : 0x1C1E26).cg); c.fill(CGRect(x: 0, y: y, width: CGFloat(c.width), height: h))
+            for (i, p) in row.enumerated() {
+                c.saveGState(); c.translateBy(x: (CGFloat(i) + 0.5) * w - box.midX * unit, y: y - box.minY * unit * 0.7)
+                PetRenderer.draw(p.0, p.1, in: c, unit: unit); c.restoreGState()
             }
         }
         return c.makeImage()

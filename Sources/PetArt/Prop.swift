@@ -3,6 +3,57 @@ import PetCore
 
 /// Things on the desktop next to the animal.
 public enum Prop {
+    private static func picture(_ box: CGRect, unit: CGFloat, scale: CGFloat, _ draw: (CGContext) -> Void) -> (image: CGImage, size: CGSize)? {
+        let k = unit * scale
+        guard let c = PetRenderer.context(Int((box.width * k).rounded(.up)), Int((box.height * k).rounded(.up))) else { return nil }
+        c.scaleBy(x: k, y: k); c.translateBy(x: -box.minX, y: -box.minY)
+        PetRenderer.alone { draw(c) }
+        return c.makeImage().map { ($0, CGSize(width: CGFloat(c.width) / scale, height: CGFloat(c.height) / scale)) }
+    }
+
+    /// In rig units.
+    public static let ballRadius = 7.0
+
+    /// The ball in the middle of the picture; it rolls around its center.
+    public static func ball(unit: CGFloat, scale: CGFloat) -> (image: CGImage, size: CGSize)? {
+        picture(CGRect(x: -9, y: -9, width: 18, height: 18), unit: unit, scale: scale) { c in
+            let color = PetColor(0xE4574C), o = Shape.ellipse(.zero, ballRadius - 1, ballRadius - 1)
+            c.addPath(o); c.setStrokeColor(color.contour.cg); c.setLineWidth(PetRenderer.outlineWidth); c.strokePath()
+            Paint.fur(c, o, base: color, depth: 0, edge: 0.5) { c in
+                c.setStrokeColor(PetColor(0xFFF3DC).cg); c.setLineWidth(2.1)
+                c.addEllipse(in: CGRect(x: -13.6, y: -7, width: 14, height: 14)); c.strokePath()
+                c.addEllipse(in: CGRect(x: -0.4, y: -7, width: 14, height: 14)); c.strokePath()
+            }
+        }
+    }
+
+    /// Something good, different for every species; it lies on the ground in the middle of the picture.
+    public static func snack(_ s: Species, unit: CGFloat, scale: CGFloat) -> (image: CGImage, size: CGSize)? {
+        picture(CGRect(x: -14, y: 0, width: 28, height: 16), unit: unit, scale: scale) { c in
+            func piece(_ p: CGPath, _ color: PetColor, _ more: (CGContext) -> Void = { _ in }) {
+                c.addPath(p); c.setStrokeColor(color.contour.cg); c.setLineWidth(PetRenderer.outlineWidth); c.setLineJoin(.round); c.strokePath()
+                Paint.fur(c, p, base: color, depth: 0.9, edge: 0.6, coat: more)
+            }
+            switch s {
+            case .dog:          // a bone
+                let bone = [(-8.0, 7.6), (-8, 3.6), (8, 7.6), (8, 3.6)].reduce(Shape.limb(CGPoint(-7, 5.4), 2, CGPoint(7, 5.4), 2)) { $0.union(Shape.ellipse(CGPoint($1.0, $1.1), 2.6, 2.5)) }
+                piece(bone, PetColor(0xF7EBD6))
+            case .cat:          // a fish
+                piece(Shape.closed((-5, 5), [(-8, 8.4, -11, 9.6, -12, 9.2), (-10.6, 6.6, -10.6, 3.6, -12, 1.4), (-11, 1, -8, 2, -5, 5)]), PetColor(0x6FA6CF))
+                piece(Shape.closed((-7, 5), [(-4, 10.4, 5, 11, 11, 5.4), (6, 0.4, -4, 0.4, -7, 5)]), PetColor(0x86B9DD)) { c in
+                    Paint.blob(c, PetColor(0xE9F4FB), center: CGPoint(2, 2), rx: 9, ry: 3.6, soft: 0.4)
+                    c.setFillColor(PetColor(0x1D2A36).cg); c.fillEllipse(in: CGRect(x: 6, y: 5.8, width: 1.9, height: 1.9))
+                }
+            case .rabbit:       // a carrot
+                for d in [28.0, 4, -18] { piece(Shape.moved(Shape.closed((0, -1), [(2, -2.6, 6, -1.8, 7.4, 0), (6, 1.8, 2, 2.6, 0, 1), (-0.4, 0.4, -0.4, -0.4, 0, -1)]), CGAffineTransform(translationX: 5.4, y: 5.4).rotated(by: d * .pi / 180)), PetColor(0x6DB052)) }
+                piece(Shape.closed((-12, 3), [(-6, 7.6, 1, 9.6, 5, 8.6), (7.6, 7.6, 7.6, 3, 5, 1.9), (1, 0.8, -7, 1.4, -12, 3)]), PetColor(0xF08B3C)) { c in
+                    c.setStrokeColor(PetColor(0xC96420).cg(0.7)); c.setLineWidth(0.9)
+                    for x in [-5.0, -1, 2.6] { c.move(to: CGPoint(x, 7.6)); c.addLine(to: CGPoint(x + 0.6, 5)); c.strokePath() }
+                }
+            }
+        }
+    }
+
     /// A bowl with its bottom centre at the bottom centre of the picture; `size` in points for the given unit.
     public static func bowl(_ t: Treat, unit: CGFloat, scale: CGFloat) -> (image: CGImage, size: CGSize)? {
         let box = CGRect(x: -20, y: 0, width: 40, height: 24), k = unit * scale

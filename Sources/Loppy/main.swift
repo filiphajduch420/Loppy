@@ -19,6 +19,14 @@ if let out = value("--kinds") {                 // every type of dog and cat, ev
     DebugMemoryGuard.start()
     exit(PoseSheet.kinds().map { ImageFile.writePNG($0, to: out) } == true ? 0 : 1)
 }
+if let out = value("--habits") {                // yawning, greeting, playing
+    DebugMemoryGuard.start()
+    exit(PoseSheet.habits(species).map { ImageFile.writePNG($0, to: out) } == true ? 0 : 1)
+}
+if let out = value("--wardrobe") {              // collars, scarves and hats
+    DebugMemoryGuard.start()
+    exit(PoseSheet.wardrobe(species).map { ImageFile.writePNG($0, to: out) } == true ? 0 : 1)
+}
 if let out = value("--portraits") {             // the resting pose, large
     DebugMemoryGuard.start()
     exit(PoseSheet.portraits(Samples.all(species)).map { ImageFile.writePNG($0, to: out) } == true ? 0 : 1)

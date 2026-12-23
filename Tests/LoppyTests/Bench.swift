@@ -37,6 +37,8 @@ final class Bench {
             return PetController(look: $0.appearance, height: $0.height, dock: watcher, mode: .alwaysResting, lookout: Lookout(blind: true),
                                  sight: .none)
         }
+        // An ordinary day: no Christmas, no anniversary.
+        model.today = Date(timeIntervalSinceReferenceDate: 802_000_000)
     }
 
     func adopt(_ name: String = "Bob", _ look: PetAppearance = Samples.standard(.cat), mode: LifeMode = .survival) throws {

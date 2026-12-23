@@ -87,7 +87,7 @@ func thePatternIsFound(_ s: Species, _ i: Int) throws {
     if look.pattern == .tabby, s == .rabbit { #expect(got.pattern == .solid); return }     // there are no striped rabbits
     #expect(Drawn.off(got[.back], look[.back]) < 0.06, "\(s) \(i) back: \(Drawn.off(got[.back], look[.back]))")
     if s == .dog, i == 7 {
-        withKnownIssue("The shepherd's dark ends fade into the coat; without points it comes out solid.") { #expect(got.pattern == look.pattern) }
+        withKnownIssue("The shepherd's dark ends fade into the coat; without points and without the breed it comes out solid.") { #expect(got.pattern == look.pattern) }
         return
     }
     #expect(got.pattern == look.pattern, "\(s) \(i): \(got.pattern) for \(look.pattern)")

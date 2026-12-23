@@ -62,7 +62,9 @@ struct CatRig: QuadRig {
         coat = QuadCoat(look, q, sock: 11 * min(1, q.legs + 0.1), ruff: ruff)
     }
 
-    var joints: HeadJoints { HeadJoints(earNear: form.nearEar, earFar: form.farEar, eye: form.eye, mouth: form.bite, hanging: 0.3) }
+    var joints: HeadJoints { HeadJoints(earNear: form.nearEar, earFar: form.farEar, eye: form.eye, mouth: form.bite, hanging: 0.3,
+                                         crown: CGPoint((form.nearEar.x + form.farEar.x) / 2 + 0.5, form.skull.boundingBoxOfPath.maxY - 3), yawn: yawn) }
+    private var yawn: CGPoint { CGPoint(46.6, 52) + form.nose }
     var bareHead: CGRect { form.skull.boundingBoxOfPath.union(ear(near: true).outer.boundingBoxOfPath).union(ear(near: false).outer.boundingBoxOfPath) }
 
     // MARK: Head
@@ -205,6 +207,7 @@ struct CatRig: QuadRig {
                 face(c)
             },
             RigPart(id: .eye, path: CGPath(ellipseIn: eyeBox.insetBy(dx: -1.4, dy: -1.4), transform: nil), outline: nil) { eye($0) },
+            FacePaint.mouth(at: yawn, width: 7.4, height: 10),
             FacePaint.eyelid(at: form.eye, width: 10.4 * form.eyeSize, on: lid),
             ear(true),
         ])

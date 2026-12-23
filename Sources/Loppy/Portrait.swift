@@ -7,7 +7,7 @@ actor Portraits {
     static let shared = Portraits()
     struct Key: Hashable { let look: PetAppearance; let pose: PetPose; let pixels: Int }
     private var cache: [Key: CGImage] = [:]
-    private struct Frame: Hashable { let species: Species; let shape: BodyShape; let pose: PetPose }
+    private struct Frame: Hashable { let species: Species; let shape: BodyShape; let pose: PetPose; let hat: Outfit.Hat }
     private var frames: [Frame: CGRect] = [:]
 
     func image(_ k: Key) -> CGImage? {
@@ -32,7 +32,7 @@ actor Portraits {
     /// The canvas has room for jumps. This is the part that the animal fills, in rig units, the same for every ear
     /// style, fur and build, so that the picture keeps its scale while the look is being tuned.
     private func frame(_ look: PetAppearance, _ pose: PetPose) -> CGRect {
-        let key = Frame(species: look.species, shape: look.shape, pose: pose)
+        let key = Frame(species: look.species, shape: look.shape, pose: pose, hat: look.outfit.hat)
         if let f = frames[key] { return f }
         var all = CGRect.null
         for ears in EarStyle.allCases { for fur in [FurLength.long, .curly] {

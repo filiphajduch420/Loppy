@@ -54,6 +54,16 @@ extension DogRig {
         $0.chest = -22; $0.rump = 1; $0.torsoX = -5; $0.foreNear = Paw(22); $0.foreFar = Paw(25); $0.headY = 3; $0.headX = 2; $0.headRot = 10
         $0.earNear = 6; $0.earFar = 4; $0.tail = -26; $0.tongue = 1
     }
+    /// Flat on the ground, but nothing escapes it.
+    static let lounge = RigPose.make(lie) {
+        $0.chin = 1; $0.headX = 6; $0.headRot = -4; $0.eye = 0.92; $0.foreNear = Paw(27); $0.foreFar = Paw(25); $0.earNear = 10; $0.earFar = 8; $0.tail = 47; $0.tailCurl = 12
+    }
+    static let yawn = RigPose.make { $0.headRot = 18; $0.headY = 2; $0.eye = 0; $0.mouth = 1; $0.earNear = 20; $0.earFar = 16; $0.tail = 10 }
+    static let greet = RigPose.make { $0.rump = -1; $0.headY = 3; $0.headRot = 9; $0.earNear = 8; $0.earFar = 6; $0.tail = -14; $0.tongue = 1 }
+    static let sniff = RigPose.make { $0.chest = -4; $0.torsoX = 3; $0.headX = 6; $0.headY = -9; $0.headRot = -8; $0.earNear = -8; $0.earFar = -6; $0.tail = -8 }
+    static let stalk = RigPose.make(bow) { $0.tongue = 0; $0.headY = 1; $0.headRot = 6 }
+    static let nudge = RigPose.make(nibble) { $0.mouth = 0.5 }
+    static let push2 = nibble
 
     static func clip(_ pose: PetPose) -> Clip {
         switch pose {
@@ -72,6 +82,17 @@ extension DogRig {
         case .land: return Clip(keys: [(0, squash), (1, idle)])
         case .fall: return Clip(keys: [(0, held), (1, reach)])
         case .petted: return Clip(keys: [(0, idle), (0.2, petted), (0.8, petted), (1, idle)])
+        case .lounge: return Clip(lounge)
+        case .stretch:
+            let long = RigPose.make(bow) { $0.tongue = 0; $0.eye = 0; $0.tail = 6; $0.headRot = 14 }
+            return Clip(keys: [(0, idle), (0.3, long), (0.66, long), (1, idle)])
+        case .greet: return Clip(keys: [(0, idle), (0.15, greet), (0.88, greet), (1, idle)])
+        case .yawn: return Clip(keys: [(0, idle), (0.3, yawn), (0.68, yawn), (1, idle)])
+        case .sniff:
+            let up = RigPose.make(sniff) { $0.headY += 2.2; $0.headRot += 4 }
+            return Clip(keys: [(0, idle), (0.2, sniff), (0.32, up), (0.44, sniff), (0.56, up), (0.68, sniff), (0.8, up), (1, idle)])
+        case .stalk: return Clip(keys: [(0, idle), (0.25, stalk), (1, stalk)])
+        case .nudge: return Clip(keys: [(0, idle), (0.4, nudge), (0.62, push2), (1, idle)])
         case .eat, .drink: return Clip.meal(nibble, lift: 2.4)
         }
     }
@@ -83,7 +104,10 @@ extension DogRig {
             p.earNear += 8 * bump(t, 0.75, 1.1)
             if t > 1.1, t < 1.24 { p.eye = 0 }
             wag(pose == .idle ? 13 : 9, 4, until: 1.3)
-        case .petted, .special:
+        case .lounge: wag(8, 3, until: 1.5); if t > 1.1, t < 1.24 { p.eye = 0 }
+        case .stalk: p.tail += 20 * sin(t * 24) * min(1, t * 3)
+        case .sniff: p.tail += 13 * sin(t * 20) * bump(t, 0, 1.8)
+        case .petted, .special, .greet:
             p.tail += 24 * sin(t * 30) * min(1, t * 3)
             p.rump += 1.2 * sin(t * 30 - 0.8) * min(1, t * 3)
         default: break

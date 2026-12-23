@@ -121,6 +121,9 @@ final class Stage {
     }
 
     /// Puts a thing (a bowl) with its bottom centre at `p`, behind the animal; nil takes it away.
+    /// For tests.
+    func hasProp(_ key: String) -> Bool { props[key] != nil }
+
     func setProp(_ key: String, _ image: (image: CGImage, size: CGSize)?, at p: CGPoint = .zero) {
         CATransaction.begin()
         defer { CATransaction.commit() }
@@ -142,6 +145,25 @@ final class Stage {
         content.insertSublayer(l, below: pet.root)
         props[key] = l
         if old == nil { l.opacity = 0; fade(l, to: 1) }
+    }
+
+    /// Moves a thing along `points`, evenly in time, and turns it as a ball of that radius would roll. The last point is
+    /// where it stays; its place is the middle of its lower edge as in `setProp`.
+    func moveProp(_ key: String, along points: [CGPoint], _ seconds: Double, radius: CGFloat) {
+        guard let l = props[key], let last = points.last else { return }
+        CATransaction.begin(); CATransaction.setDisableActions(true)
+        defer { CATransaction.commit() }
+        func local(_ p: CGPoint) -> CGPoint { CGPoint(x: p.x - window.frame.minX, y: p.y - window.frame.minY + l.bounds.height / 2) }
+        l.anchorPoint = CGPoint(x: 0.5, y: 0.5)
+        l.position = local(last)
+        let way = CAKeyframeAnimation(keyPath: "position"), turn = CAKeyframeAnimation(keyPath: "transform.rotation.z")
+        way.values = points.map { NSValue(point: local($0)) }
+        turn.values = points.map { NSNumber(value: Double((last.x - $0.x) / radius)) }
+        for a in [way, turn] {
+            a.duration = seconds; a.calculationMode = .linear
+            a.preferredFrameRateRange = CAFrameRateRange(minimum: 30, maximum: pet.maxFPS, preferred: pet.maxFPS)
+        }
+        l.add(way, forKey: "path"); l.add(turn, forKey: "roll")
     }
 
     func hideProp(_ key: String, _ on: Bool) {

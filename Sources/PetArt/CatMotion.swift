@@ -63,6 +63,18 @@ extension CatRig {
         $0.chest = 3; $0.rump = -3; $0.torsoX = 9; $0.scaleX = 1.04; $0.headY = 3; $0.headX = 2; $0.headRot = 6; $0.eye = 0
         $0.hindNear = Paw(-8, 1, -52); $0.hindFar = Paw(-2, 0, -14); $0.tail = 16; $0.tailCurl = 5
     }
+    /// A loaf: everything tucked in, eyes almost shut.
+    static let lounge = RigPose.make(lie) {
+        $0.foreNear = Paw(3, 0, 8); $0.foreFar = Paw(1, 0, 8); $0.headY = -3; $0.headX = -1; $0.eye = 0.4; $0.tail = 30; $0.tailCurl = 9; $0.tailTip = 10; $0.scaleX = 0.97
+    }
+    static let yawn = RigPose.make { $0.headRot = 17; $0.headY = 2; $0.eye = 0; $0.mouth = 1; $0.earNear = 26; $0.earFar = 20; $0.tail = 8 }
+    /// Tail straight up, which is as much joy as a cat will admit.
+    static let greet = RigPose.make { $0.rump = 1; $0.headY = 3; $0.headRot = 7; $0.eye = 0.8; $0.tail = -52; $0.tailCurl = 6; $0.tailTip = -20 }
+    static let sniff = RigPose.make { $0.chest = -3; $0.torsoX = 3; $0.headX = 6; $0.headY = -7; $0.headRot = -5; $0.earNear = -4; $0.earFar = -4; $0.tail = 4 }
+    static let stalk = RigPose.make(crouch) { $0.chest = -13; $0.rump = -5; $0.headY = -4; $0.headX = 4; $0.headRot = 2; $0.tail = 26; $0.foreNear = Paw(6); $0.foreFar = Paw(4) }
+    /// A paw goes up, and out.
+    static let nudge = RigPose.make { $0.rump = -6; $0.torsoX = -2; $0.headY = -4; $0.headRot = -14; $0.foreNear = Paw(12, 16, -40); $0.earNear = -4; $0.tail = 10 }
+    static let push2 = RigPose.make { $0.rump = -4; $0.chest = -3; $0.torsoX = 2; $0.headY = -6; $0.headRot = -18; $0.foreNear = Paw(25, 7, -6); $0.tail = -6 }
 
     static func clip(_ pose: PetPose) -> Clip {
         switch pose {
@@ -79,6 +91,15 @@ extension CatRig {
         case .land: return Clip(keys: [(0, squash), (1, idle)])
         case .fall: return Clip(keys: [(0, held), (1, reach)])
         case .petted: return Clip(keys: [(0, idle), (0.2, petted), (0.8, petted), (1, idle)])
+        case .lounge: return Clip(lounge)
+        case .stretch: return Clip(keys: [(0, idle), (0.22, bow), (0.48, bow), (0.68, forward), (0.82, forward), (1, idle)])
+        case .greet: return Clip(keys: [(0, idle), (0.2, greet), (0.85, greet), (1, idle)])
+        case .yawn: return Clip(keys: [(0, idle), (0.3, yawn), (0.68, yawn), (1, idle)])
+        case .sniff:
+            let up = RigPose.make(sniff) { $0.headY += 2.2; $0.headRot += 4 }
+            return Clip(keys: [(0, idle), (0.2, sniff), (0.32, up), (0.44, sniff), (0.56, up), (0.68, sniff), (0.8, up), (1, idle)])
+        case .stalk: return Clip(keys: [(0, idle), (0.25, stalk), (1, stalk)])
+        case .nudge: return Clip(keys: [(0, idle), (0.4, nudge), (0.62, push2), (1, idle)])
         case .eat, .drink: return Clip.meal(nibble, lift: 1.6)
         }
     }
@@ -91,6 +112,9 @@ extension CatRig {
             // One slow swish, mostly with the tip.
             p.tail += (pose == .idle ? 7 : 0) * sin(min(1, max(0, t / 1.6)) * 2 * .pi)
             p.tailTip += 13 * sin(min(1, max(0, (t - 0.1) / 1.5)) * 2 * .pi)
+        case .lounge: p.tailTip += 9 * sin(min(1, max(0, (t - 0.1) / 1.5)) * 2 * .pi)
+        case .stalk: p.rump += 2.2 * sin(t * 26) * bump(t, 0.35, 1.2); p.tailTip += 16 * sin(t * 12) * min(1, t * 2)
+        case .greet: p.tailTip += 12 * sin(t * 6) * min(1, t); p.headX += 1.2 * sin(t * 5) * min(1, t)
         case .sleep: p.tailTip += 8 * bump(t, 0.5, 1.5)
         case .petted: p.tailTip += 14 * sin(t * 5) * min(1, t); p.headX += 1.6 * sin(t * 8) * min(1, t * 2)
         default: break

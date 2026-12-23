@@ -83,9 +83,12 @@ struct UpdateView: View {
 
     private var access: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("macOS takes an updated \(AppInfo.name) for a new app, so please allow Accessibility access once more. Your pet needs it to know exactly where the Dock is.")
-            Text("In System Settings, select \(AppInfo.name) in the list and remove it with the minus button. Then come back and allow it again.")
+            Text("One thing is left: allow Accessibility once more").font(.headline)
+            Text("macOS takes an updated \(AppInfo.name) for a new app. Your pet needs the access to know exactly where the Dock is. Without it, it walks around too, it just guesses.")
                 .foregroundStyle(.secondary)
+            Text("1. Open Settings and select \(AppInfo.name) in the list. The switch looks on, but it belongs to the old version.")
+            Text("2. Remove it with the minus button below the list.")
+            Text("3. Come back here, click Allow and turn \(AppInfo.name) on.")
             HStack {
                 Button("Open Settings…") {
                     if let u = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility") { NSWorkspace.shared.open(u) }

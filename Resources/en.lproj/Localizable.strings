@@ -304,8 +304,11 @@
 "%@ %@ is available" = "%@ %@ is available";
 "You have version %@." = "You have version %@.";
 "%@ is updated" = "%@ is updated";
-"macOS takes an updated %@ for a new app, so please allow Accessibility access once more. Your pet needs it to know exactly where the Dock is." = "macOS takes an updated %@ for a new app, so please allow Accessibility access once more. Your pet needs it to know exactly where the Dock is.";
-"In System Settings, select %@ in the list and remove it with the minus button. Then come back and allow it again." = "In System Settings, select %@ in the list and remove it with the minus button. Then come back and allow it again.";
+"One thing is left: allow Accessibility once more" = "One thing is left: allow Accessibility once more";
+"macOS takes an updated %@ for a new app. Your pet needs the access to know exactly where the Dock is. Without it, it walks around too, it just guesses." = "macOS takes an updated %@ for a new app. Your pet needs the access to know exactly where the Dock is. Without it, it walks around too, it just guesses.";
+"1. Open Settings and select %@ in the list. The switch looks on, but it belongs to the old version." = "1. Open Settings and select %@ in the list. The switch looks on, but it belongs to the old version.";
+"2. Remove it with the minus button below the list." = "2. Remove it with the minus button below the list.";
+"3. Come back here, click Allow and turn %@ on." = "3. Come back here, click Allow and turn %@ on.";
 "There are no notes for this version." = "There are no notes for this version.";
 "Downloading…" = "Downloading…";
 "Installing…" = "Installing…";
@@ -352,3 +355,39 @@
 "Made by %@" = "Made by %@";
 "Website" = "Website";
 "GitHub" = "GitHub";
+
+/* Accessories */
+"Accessories" = "Accessories";
+"Around the Neck" = "Around the Neck";
+"On the Head" = "On the Head";
+"Color Around the Neck" = "Color Around the Neck";
+"Color on the Head" = "Color on the Head";
+"Color %lld" = "Color %lld";
+"Nothing" = "Nothing";
+"Collar" = "Collar";
+"Scarf" = "Scarf";
+"Bandana" = "Bandana";
+"Bow Tie" = "Bow Tie";
+"Santa Hat" = "Santa Hat";
+"Winter Hat" = "Winter Hat";
+"Party Hat" = "Party Hat";
+"Bow" = "Bow";
+"Flower" = "Flower";
+"Dress up on special days" = "Dress up on special days";
+"A Santa hat in December, a party hat on the day it moved in." = "A Santa hat in December, a party hat on the day it moved in.";
+"It is December, so your pet has a Santa hat on. It takes it off in January." = "It is December, so your pet has a Santa hat on. It takes it off in January.";
+"Your pet moved in on this day, so today it has a party hat on." = "Your pet moved in on this day, so today it has a party hat on.";
+
+/* Playing, pictures and moving to another Mac */
+"Throw Ball" = "Throw Ball";
+"Give Treat" = "Give Treat";
+"From a File…" = "From a File…";
+"Save as" = "Save as";
+"Picture…" = "Picture…";
+"File…" = "File…";
+"The picture has no background. The file takes your pet to another Mac; there are no photos in it." = "The picture has no background. The file takes your pet to another Mac; there are no photos in it.";
+"With you since %@" = "With you since %@";
+"The picture couldn't be saved." = "The picture couldn't be saved.";
+"There is no room for another pet. Up to %lld can live here at once." = "There is no room for another pet. Up to %lld can live here at once.";
+"This pet comes from a newer version of %@. Install the latest version and try again." = "This pet comes from a newer version of %@. Install the latest version and try again.";
+"This file has no pet in it." = "This file has no pet in it.";

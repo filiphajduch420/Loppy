@@ -9,6 +9,8 @@ public enum PartID: Int, CaseIterable, Sendable {
     case armNearLower, armNearPaw, armFarLower, armFarPaw
     case haunchFar, shinNear, shinFar
     case tail1, tail2, tail3, tail4, tail5, tail6, tail7, tail8, tail9
+    case mouth
+    case neckwear, hat                                                                                               // see `Wear`
 
     static let tails: [PartID] = [.tail, .tail1, .tail2, .tail3, .tail4, .tail5, .tail6, .tail7, .tail8, .tail9]
 }
@@ -45,6 +47,8 @@ protocol Rig {
     func transforms(_ p: RigPose) -> [PartID: CGAffineTransform]
     /// What can be clicked: the standing animal without its tail.
     var body: CGRect { get }
+    /// Where the standing animal holds something in its mouth.
+    var bite: CGPoint { get }
     /// Length of its strides compared with `gait`: short legs take short, quick steps.
     var pace: Double { get }
 }

@@ -12,6 +12,11 @@ struct LookEditor: View {
     var choose: (PetAppearance) -> Void = { _ in }
     /// What the photos look like, if that is clear.
     var breed: String?
+    /// Clothes come first: the rest was tuned when the animal was added.
+    var isEditing = false
+    var celebrates: Binding<Bool> = .constant(true)
+    /// What is celebrated today.
+    var feast: Feast?
     var chooseKind: (BodyKind) -> Void = { _ in }
     /// Something about the body was changed by hand.
     var changedBody: () -> Void = {}
@@ -41,6 +46,7 @@ struct LookEditor: View {
                         }
                 }
             }
+            if isEditing { clothes }
             Section("Coat") {
                 TilePicker(label: "Pattern", values: [CoatPattern.solid, .points, .bicolor, .patches, .tabby],
                            selection: Binding(get: { look[\.pattern] }, set: { if let p = $0 { look.choose(p) } }), minWidth: 98) { p in
@@ -75,10 +81,74 @@ struct LookEditor: View {
                 }
             }
             .pickerStyle(.segmented)
+            if !isEditing { clothes }
         }
         .formStyle(.grouped)
         .scrollContentBackground(.hidden)
         .onDisappear { if NSColorPanel.sharedColorPanelExists { NSColorPanel.shared.close() } }
+    }
+
+    // MARK: Clothes
+
+    @ViewBuilder private var clothes: some View {
+        Section("Accessories") {
+            TilePicker(label: "Around the Neck", values: Outfit.Neck.allCases,
+                       selection: Binding(get: { look[\.outfit.neck] }, set: { if let n = $0 { look[\.outfit.neck] = n } }), minWidth: 64) { n in
+                wearing(n.title) { $0.outfit.hat = .none; $0.outfit.neck = n }
+            }
+            if look[\.outfit.neck] != .none { colors("Color Around the Neck", \.outfit.neckColor) }
+            TilePicker(label: "On the Head", values: Outfit.Hat.allCases,
+                       selection: Binding(get: { look[\.outfit.hat] }, set: { if let h = $0 { put(on: h) } }), minWidth: 110) { h in
+                wearing(h.title) { $0.outfit.neck = .none; $0.outfit.hat = h; if $0.outfit.hat != look[\.outfit.hat], h == .santa { $0.outfit.hatColor = Outfit.red } }
+            }
+            if look[\.outfit.hat] != .none { colors("Color on the Head", \.outfit.hatColor) }
+            Toggle(isOn: celebrates) {
+                Text("Dress up on special days")
+                Text(special).fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+
+    private var special: LocalizedStringKey {
+        switch feast {
+        case .christmas where look[\.outfit.hat] == .none: "It is December, so your pet has a Santa hat on. It takes it off in January."
+        case .anniversary: "Your pet moved in on this day, so today it has a party hat on."
+        default: "A Santa hat in December, a party hat on the day it moved in."
+        }
+    }
+
+    /// A Santa hat is red, unless somebody wants it otherwise.
+    private func put(on h: Outfit.Hat) {
+        if h == .santa, look[\.outfit.hat] != .santa { look[\.outfit.hatColor] = Outfit.red }
+        look[\.outfit.hat] = h
+    }
+
+    private func wearing(_ title: LocalizedStringKey, _ change: (inout PetAppearance) -> Void) -> some View {
+        var l = look.look
+        change(&l)
+        return VStack(spacing: 2) {
+            Portrait(look: l, height: 54)
+            Text(title).font(.callout).lineLimit(1).minimumScaleFactor(0.75)
+        }
+        .padding(5)
+    }
+
+    private func colors(_ title: LocalizedStringKey, _ k: WritableKeyPath<PetAppearance, PetColor>) -> some View {
+        HStack(spacing: 8) {
+            ForEach(Array(Outfit.colors.enumerated()), id: \.offset) { i, c in
+                let on = look[k] == c
+                Button { look[k] = c } label: {
+                    Circle().fill(c.swiftUI).frame(width: 20, height: 20).padding(3)
+                        .overlay { if on { Circle().strokeBorder(.tint, lineWidth: 2) } }
+                        .contentShape(.circle)
+                }
+                .buttonStyle(.plain).accessibilityLabel("Color \(i + 1)").accessibilityAddTraits(on ? .isSelected : [])
+            }
+            Spacer(minLength: 0)
+            ColorPicker(title, selection: Binding(get: { look[k].swiftUI }, set: { look[k] = PetColor($0) }), supportsOpacity: false).labelsHidden()
+                .help(title)
+        }
+        .accessibilityElement(children: .contain).accessibilityLabel(title)
     }
 
     private func body<V>(_ k: WritableKeyPath<PetAppearance, V>) -> Binding<V> {

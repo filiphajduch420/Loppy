@@ -18,7 +18,11 @@ public final class PetLayer {
     private var unit: CGFloat = 0.75, scale: CGFloat = 2
     /// The pose shown when nothing plays; the next movement starts from it.
     private var current = RigPose()
+    /// The same without the head following something.
+    private var ahead = RigPose()
     private var running: (move: Movement, start: CFTimeInterval)?
+    /// A ball in its mouth.
+    private let toy = CALayer()
     /// Where in its stride a walk has ended.
     private var phase: Double?
     private var right = true, shownRight = true
@@ -30,7 +34,7 @@ public final class PetLayer {
     public init() {
         flip.allowsGroupOpacity = true; root.allowsGroupOpacity = true
         root.addSublayer(flip)
-        ghost.opacity = 0
+        ghost.opacity = 0; toy.isHidden = true
         root.addSublayer(ghost)
         tag.isHidden = true
         tag.anchorPoint = CGPoint(x: 0.5, y: 0)
@@ -106,6 +110,14 @@ public final class PetLayer {
             flip.addSublayer(l)
             return (p.id, l)
         }
+        if let t = Prop.ball(unit: unit, scale: scale) {
+            toy.contents = t.image; toy.contentsScale = scale
+            toy.bounds = CGRect(origin: .zero, size: t.size)
+            let b = rig.bite
+            toy.anchorPoint = CGPoint(x: 0.5 - b.x * unit / t.size.width, y: 0.5 - b.y * unit / t.size.height)
+            toy.position = .zero
+            flip.addSublayer(toy)
+        }
         apply(rig.transforms(current))
         // New layers in the middle of a movement (the owner tries colors): they play the rest of it.
         if let r = running, !r.move.still {
@@ -128,6 +140,7 @@ public final class PetLayer {
 
     private func apply(_ t: [PartID: CGAffineTransform]) {
         for (id, l) in parts { if let m = t[id] { l.transform = matrix(m) } }
+        if let m = t[.head] { toy.transform = matrix(m) }
     }
 
     // MARK: Playing
@@ -153,6 +166,26 @@ public final class PetLayer {
         play(Movement(species, pose, from: now, duration: duration))
     }
 
+    /// Turns the head up by so many degrees, or back to where it was. Only for a resting animal; nothing happens while
+    /// it still settles down, or when the difference would hardly show.
+    public func glance(_ degrees: Double) {
+        guard running.map({ CACurrentMediaTime() - $0.start > $0.move.length }) ?? true else { return }
+        var p = ahead
+        p.headRot += degrees
+        if degrees != 0 { p.headX += 0.8; p.eye = max(p.eye, 0.9) }
+        guard abs(p.headRot - current.headRot) > 3 || degrees == 0 && p != current else { return }
+        var m = Movement(species, .idle, from: current, duration: 0.35)
+        m.glance = p
+        play(m)
+    }
+
+    /// Carries the ball in its mouth.
+    public func hold(_ on: Bool) {
+        CATransaction.begin(); CATransaction.setDisableActions(true)
+        toy.isHidden = !on
+        CATransaction.commit()
+    }
+
     /// Where in its stride the animal is, if it is walking.
     private var stride: Double? {
         guard let r = running, let p = r.move.phase(at: CACurrentMediaTime() - r.start) else { return phase }
@@ -176,7 +209,7 @@ public final class PetLayer {
     }
 
     private func animate(_ samples: [[PartID: CGAffineTransform]], _ duration: Double) {
-        for (id, l) in parts {
+        for (id, l) in parts + [(.head, toy)] {
             let m = samples.compactMap { $0[id] }
             guard m.contains(where: { $0 != m[0] }) else { continue }
             let a = CAKeyframeAnimation(keyPath: "transform")
@@ -191,10 +224,11 @@ public final class PetLayer {
     /// Ends what was playing and remembers where the new movement leads.
     private func start(_ move: Movement) {
         current = move.joints(at: move.length)
+        if move.glance == nil { ahead = current }
         phase = move.phase(at: move.length)
         running = (move, CACurrentMediaTime())
         CATransaction.begin(); CATransaction.setDisableActions(true)
-        for (_, l) in parts { l.removeAnimation(forKey: "pose") }
+        for l in parts.map(\.layer) + [toy] { l.removeAnimation(forKey: "pose") }
         for l in [root, ghost, tag, flip] { l.removeAnimation(forKey: "fade"); l.removeAnimation(forKey: "jump") }
         ghost.contents = nil
         let o = move.pose == .dead ? Float(PetRenderer.deadOpacity) : 1

@@ -37,7 +37,7 @@ func flaw(_ s: PetStep, from at: CGPoint, _ b: Brain) -> String? {
     if s.from != at { return "starts at \(s.from), not at \(at)" }
     if s.to != b.position { return "the planner thinks it is elsewhere" }
     if !stands(s.to, b) { return "ends in the air or outside: \(s.to)" }
-    if !(s.duration > 0.05 && s.duration < 200) { return "takes \(s.duration) s" }
+    if !(s.duration > 0.05 && s.duration <= 300) { return "takes \(s.duration) s" }
     let walks = s.pose == .walk && s.apex == 0
     for i in 0...8 {
         let p = s.position(at: Double(i) / 8)
@@ -72,7 +72,7 @@ func run(_ b: inout Brain, _ n: Int, _ each: (PetStep) -> String? = { _ in nil }
     var poses = Set<PetPose>(), heights = Set<CGFloat>()
     let f = run(&b, 10_000) { poses.insert($0.pose); heights.insert($0.to.y); return nil }
     #expect(f == nil)
-    #expect(poses.isSuperset(of: [.idle, .sit, .lie, .sleep, .walk, .special]))
+    #expect(poses.isSuperset(of: [.idle, .sit, .lie, .lounge, .sleep, .walk, .special, .stretch, .yawn]))
     if i == 1 { #expect(heights == [0, 66] && poses.contains(.jump), "goes up on the Dock and down again") }
 }
 

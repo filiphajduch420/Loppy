@@ -10,6 +10,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // The Add Pet window opens by itself then; without this it can end up behind the other apps.
         if AppModel.shared.greets, !Updater.hasJustUpdated { NSApp.activate() }
     }
+    /// A pet's file was double-clicked.
+    func application(_ a: NSApplication, open urls: [URL]) {
+        for u in urls.prefix(AppModel.limit) where u.isFileURL {
+            guard let text = PetFile.bringIn(u, AppModel.shared) else { continue }
+            let n = NSAlert()
+            n.messageText = u.lastPathComponent; n.informativeText = text
+            NSApp.activate()
+            n.runModal()
+            return
+        }
+    }
     func applicationWillTerminate(_ n: Notification) { AppModel.shared.settle() }
     func applicationShouldTerminateAfterLastWindowClosed(_ s: NSApplication) -> Bool { false }
 }

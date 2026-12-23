@@ -30,6 +30,10 @@ struct MenuView: View {
                 .padding(.horizontal, 10).padding(.top, 8).padding(.bottom, 10)
                 line
                 if !pet.isDead { MenuRow("Call", "hand.wave") { model.call([pet]) } }
+                if !pet.isDead {
+                    if !pet.life.isWeak { MenuRow("Throw Ball", "tennisball") { model.play(pet) { $0.controller?.throwBall() } } }
+                    MenuRow("Give Treat", pet.look.species.treat) { model.play(pet) { $0.snack() } }
+                }
                 if several { MenuRow("Call All", "pawprint") { model.call(model.pets) } }
                 if model.pets.contains(where: { !$0.isDead }) {
                     MenuRow(model.paused ? "Resume" : "Pause", model.paused ? "play" : "pause") { model.setPaused(!model.paused) }
@@ -68,7 +72,7 @@ struct MenuView: View {
 
     private func header(_ pet: Companion) -> some View {
         HStack(spacing: 14) {
-            Portrait(look: pet.saved.appearance, pose: pet.isDead ? .dead : .idle, height: 60).frame(width: 68)
+            Portrait(look: pet.look, pose: pet.isDead ? .dead : .idle, height: 60).frame(width: 68)
             VStack(alignment: .leading, spacing: 2) {
                 Text(pet.saved.name).font(.title3.weight(.semibold)).lineLimit(1).truncationMode(.tail).help(pet.saved.name)
                 Text(Mood(pet, in: model).text).foregroundStyle(.secondary)
@@ -140,6 +144,10 @@ struct MenuView: View {
     }
 }
 
+private extension Species {
+    var treat: String { switch self { case .rabbit: "carrot"; case .cat: "fish"; case .dog: "gift" } }
+}
+
 /// All animals side by side; the one the rest of the menu is about has a ring, one that needs something a mark.
 struct PetPicker: View {
     let model: AppModel
@@ -149,7 +157,7 @@ struct PetPicker: View {
             ForEach(model.pets) { p in
                 let on = p === model.pet
                 Button { model.select(p) } label: {
-                    Portrait(look: p.saved.appearance, pose: p.isDead ? .dead : .idle, height: 28).frame(width: 42, height: 42)
+                    Portrait(look: p.look, pose: p.isDead ? .dead : .idle, height: 28).frame(width: 42, height: 42)
                         .background(.quaternary.opacity(on ? 1 : 0.5), in: .rect(cornerRadius: 11))
                         .overlay { if on { RoundedRectangle(cornerRadius: 11).strokeBorder(.tint, lineWidth: 2) } }
                         .overlay(alignment: .topTrailing) {

@@ -31,6 +31,8 @@ final class AppModel {
     /// Walks in front of all windows instead of behind them.
     private(set) var staysInFront = false
     private(set) var trusted: Bool
+    /// Decides about Christmas and anniversaries.
+    var today = Date.now { didSet { for p in pets { p.dress() } } }
     /// At the very first start, and when the animal's file turned out to be broken. Otherwise the paw in the menu bar is enough.
     @ObservationIgnored private(set) var greets = false
 
@@ -98,6 +100,9 @@ final class AppModel {
                 MainActor.assumeIsolated { self?.settle() }
             }))
         }
+        observers.append((.default, NotificationCenter.default.addObserver(forName: .NSCalendarDayChanged, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.today = .now }
+        }))
         for p in pets { bring(p) }
     }
 
@@ -126,9 +131,17 @@ final class AppModel {
     }
 
     /// One more animal.
-    func adopt(name: String, look: PetAppearance, height: Double = SavedPet.defaultHeight, showsName: Bool, mode: LifeMode) throws {
-        guard canAdd, !isRelaunching, let home else { return }
-        let p = SavedPet(name: name, appearance: look, height: height, showsName: showsName, life: Life(mode: mode))
+    func adopt(name: String, look: PetAppearance, height: Double = SavedPet.defaultHeight, showsName: Bool, mode: LifeMode,
+               celebrates: Bool = true) throws {
+        try welcome(SavedPet(name: name, appearance: look, height: height, showsName: showsName, life: Life(mode: mode), since: .now, celebrates: celebrates))
+    }
+
+    /// An animal moves in: a new one, or one from another Mac. False when there is no room.
+    @discardableResult
+    func welcome(_ new: SavedPet) throws -> Bool {
+        guard canAdd, !isRelaunching, let home else { return false }
+        var p = new
+        if p.since == nil { p.since = .now }
         clock.flush()                   // the time until now belongs to the others only
         let n = home.free, store = home.store(n)
         try store.save(p)
@@ -140,7 +153,8 @@ final class AppModel {
         for other in pets where other !== c { other.controller?.show() }
         saveState()
         bring(c)
-        if mode == .survival { notices.ask() }
+        if p.life.mode == .survival { notices.ask() }
+        return true
     }
 
     func delete(_ p: Companion) throws {
@@ -154,6 +168,14 @@ final class AppModel {
     }
 
     func serve(_ t: Treat, to p: Companion) { clock.flush(); p.serve(t) }
+
+    /// Throws something for it, on the desktop and awake.
+    func play(_ p: Companion, _ what: (Companion) -> Void) {
+        if hidden { setHidden(false) }
+        setPaused(false)
+        clock.flush()
+        what(p)
+    }
 
     func revive(_ p: Companion) {
         setPaused(false)

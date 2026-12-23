@@ -72,7 +72,7 @@ private struct PetTab: View {
                 WhichPet(model: model)
                 Section {
                     HStack(spacing: 16) {
-                        Portrait(look: pet.saved.appearance, height: 72).frame(width: 84)
+                        Portrait(look: pet.look, height: 72).frame(width: 84)
                         TextField("Name", text: $name).focused($focused)
                     }
                     .onAppear { name = pet.saved.name }
@@ -89,10 +89,20 @@ private struct PetTab: View {
                 }
                 Section {
                     LabeledContent("Look") { Button("Edit…") { model.editing = pet.id; openWindow(id: WindowID.edit); NSApp.activate() } }
-                    LabeledContent("Another pet") { Button("Add…") { openWindow(id: WindowID.add); NSApp.activate() }.disabled(!model.canAdd) }
+                    LabeledContent("Another pet") {
+                        Button("From a File…") { ask { await PetFile.bringIn(model) } }.disabled(!model.canAdd)
+                        Button("Add…") { openWindow(id: WindowID.add); NSApp.activate() }.disabled(!model.canAdd)
+                    }
                     if !model.canAdd { Text("Up to \(AppModel.limit) pets can live here at once.").note() }
+                    LabeledContent("Save as") {
+                        Button("Picture…") { ask { await PetFile.savePicture(pet) } }
+                        Button("File…") { ask { await PetFile.export(pet) } }
+                    }
+                    Text("The picture has no background. The file takes your pet to another Mac; there are no photos in it.").note()
                     HStack {
-                        if let problem { Text(problem).note() }
+                        if let problem { Text(problem).note() } else if let s = pet.saved.since {
+                            Text("With you since \(s.formatted(date: .long, time: .omitted))").note()
+                        }
                         Spacer()
                         Button("Delete Pet…", role: .destructive) { deleting = true }
                     }
@@ -109,6 +119,8 @@ private struct PetTab: View {
             Text(model.trouble == .unreadable ? "Your pet's file can't be read right now" : "Your pet comes from a newer version").foregroundStyle(.secondary).frame(maxWidth: .infinity).frame(height: 260)
         }
     }
+
+    private func ask(_ what: @escaping @MainActor () async -> String?) { Task { problem = await what() } }
 }
 
 private struct BehaviorTab: View {

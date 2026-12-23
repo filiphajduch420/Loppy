@@ -12,12 +12,14 @@ struct Movement {
     var walk: (phase: Double, strides: Double)?
     /// On its way without strength: everything lower and slower.
     var tired = false
+    /// Only the head turns: from one place to this one.
+    var glance: RigPose?
     /// Reduce Motion: the pose alone.
     var still = false
 
     /// Resting poses only move at the start (settling, a breath, a blink), then nothing is redrawn.
     static let restMotion = 1.6
-    static func isRest(_ p: PetPose) -> Bool { [.idle, .sit, .lie, .sleep, .weak, .held, .dead].contains(p) }
+    static func isRest(_ p: PetPose) -> Bool { [.idle, .sit, .lie, .lounge, .sleep, .weak, .held, .dead].contains(p) }
 
     init(_ species: Species, _ pose: PetPose, from: RigPose, duration: Double, walk: (phase: Double, strides: Double)? = nil,
          tired: Bool = false, still: Bool = false) {
@@ -25,12 +27,13 @@ struct Movement {
     }
 
     /// How long the joints move.
-    var length: Double { walk == nil && Self.isRest(pose) ? min(duration, Self.restMotion) : duration }
+    var length: Double { glance == nil && walk == nil && Self.isRest(pose) ? min(duration, Self.restMotion) : duration }
 
     /// The place in the stride after `t` seconds, so that the next step can go on from there.
     func phase(at t: Double) -> Double? { walk.map { $0.phase + $0.strides * min(1, max(0, t / duration)) } }
 
     func joints(at t: Double) -> RigPose {
+        if let glance { return .mix(from, glance, ease(t / duration)) }
         if still { return rig.pose(pose, at: Self.isRest(pose) ? 0 : 0.5) }
         var target: RigPose
         if let walk {

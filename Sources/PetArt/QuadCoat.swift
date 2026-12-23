@@ -193,5 +193,12 @@ struct QuadCoat {
         }
         let body = RigPart(id: .torso, path: torso, outline: line) { c in Paint.fur(c, torso, base: back) { trunkCoat($0) } }
         return leg(3) + leg(1) + tail().reversed() + [neckPart(.neckBack, melt: []), body, neckPart(.neck, melt: [.init(rest.neck, q.neckRadius.0 * 1.5)])] + leg(2) + leg(0)
+            + (neckwear.map { [$0] } ?? [])
+    }
+
+    private var neckwear: RigPart? {
+        let axis = rest.head - rest.neck, along = axis * (1 / axis.length), out = CGPoint(along.y, -along.x)
+        let at = rest.neck + axis * Quad.collarAt, r = q.neckRadius.0 + (q.neckRadius.1 - q.neckRadius.0) * Quad.collarAt + q.mane * 0.4
+        return Wear.neck(look.outfit, nape: at - out * (r * 0.98), throat: at + out * (r * 1.02), sag: along * (-r * 0.55), size: r / 11)
     }
 }

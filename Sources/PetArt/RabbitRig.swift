@@ -38,6 +38,10 @@ struct RabbitRig: Rig {
         return [
             .torso: torso, .head: head,
             .tail: turn(p.tail, about: CGPoint(x: -36 + rear, y: 20)).concatenating(torso),
+            .hat: head,
+            .mouth: turn(0, about: CGPoint(43, 43), sy: max(0.001, p.mouth)).concatenating(head),
+            // Between the head and the chest, so it follows the head half way.
+            .neckwear: turn(p.headRot * 0.4, about: Self.headPivot, dx: p.headX * 0.85, dy: p.headY * 0.6).concatenating(torso),
             .earNear: turn(p.earNear * lift, about: Self.nearEarPivot).concatenating(head),
             .earFar: turn(p.earFar * lift, about: Self.farEarPivot).concatenating(head),
             .eye: turn(0, about: CGPoint(x: 31, y: 49.5), sy: p.eye < 0.2 ? 0.001 : p.eye).concatenating(head),
@@ -80,6 +84,7 @@ struct RabbitRig: Rig {
         let b = torsoPath.boundingBoxOfPath
         return CGRect(x: b.minX, y: 0, width: 47 - b.minX, height: look.ears == .upright ? 96 : 68)
     }
+    var bite: CGPoint { CGPoint(45, 40) }
     var pace: Double { 1 }
 
     private static var headPath: CGPath { Shape.closed((8, 44), [(7, 56, 15, 65, 26, 65), (36, 65, 42, 58, 45, 51), (48, 45, 47, 38, 41, 35),
@@ -212,6 +217,11 @@ struct RabbitRig: Rig {
         let nearArm = Self.leg(x: 13, top: 20, width: 9.5, paw: 8), farArm = Self.leg(x: 20, top: 20, width: 9, paw: 8)
         let nearFoot = Self.foot(dx: 0), farFoot = Self.foot(dx: 7)
 
+        let wide = (girth.wide - 1) * 14
+        let neckwear = Wear.neck(L.outfit, nape: CGPoint(4 - wide * 0.3, 45), throat: CGPoint(34 + wide * 0.4, 31), sag: CGPoint(-4, -13 - wide * 0.5), size: 1, ends: 0.74)
+        let hat = Wear.hat(L.outfit, at: CGPoint(26, 62.4), size: L.ears == .upright ? 0.9 : 1, tilt: L.ears == .upright ? -4 : 4)
+        let nearEarPart = RigPart(id: .earNear, path: nearEar.outer, outline: earColor.contour) { paintEar(nearEar, earColor, $0) }
+
         return [
             RigPart(id: .earFar, path: farEar.outer, outline: earColor.contour) { paintEar(farEar, far(earColor), $0) },
             RigPart(id: .footFar, path: farFoot, outline: line) {
@@ -243,6 +253,7 @@ struct RabbitRig: Rig {
             RigPart(id: .armNear, path: nearArm, outline: chest.contour) {
                 Paint.fur($0, nearArm, base: chest) { pawFade($0, extremities ?? frontPaw, top: 16) }
             },
+        ] + [neckwear].compactMap { $0 } + [
             RigPart(id: .head, path: headPath, outline: L[.face].contour) { c in
                 Paint.fur(c, headPath, base: L[.face]) { headMarkings($0) }
                 face(c)
@@ -250,9 +261,9 @@ struct RabbitRig: Rig {
             RigPart(id: .eye, path: CGPath(ellipseIn: CGRect(x: 26.4, y: 44, width: 9.2, height: 11), transform: nil), outline: nil) {
                 eye($0)
             },
+            FacePaint.mouth(at: CGPoint(43, 43), width: 6, height: 8.4),
             FacePaint.eyelid(at: CGPoint(31, 48.6), width: 8.8, on: L.pattern == .patches ? L.patternColor : L[.face]),
-            RigPart(id: .earNear, path: nearEar.outer, outline: earColor.contour) { paintEar(nearEar, earColor, $0) },
-        ]
+        ] + [nearEarPart, hat].compactMap { $0 }
     }
 
     private func face(_ c: CGContext) {

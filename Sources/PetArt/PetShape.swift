@@ -7,7 +7,9 @@ public enum PetShape {
     public static func canvas(_ s: Species) -> CGRect { s.rig.canvas }
     /// Room for every pose of this very animal; its pictures are this large. A dachshund needs far more than a beagle.
     public static func canvas(_ look: PetAppearance) -> CGRect {
-        look.shape == BodyShape() && look.build != .round && look.fur != .curly ? look.species.rig.canvas : look.species.rig.wideCanvas
+        var c = look.shape == BodyShape() && look.build != .round && look.fur != .curly ? look.species.rig.canvas : look.species.rig.wideCanvas
+        if look.outfit.hat != .none { c.size.height += 14 }
+        return c
     }
     /// The standing animal with upright ears. Every shape is drawn this high, so the size setting means the same for all.
     public static func height(_ s: Species) -> CGFloat { s.rig.height }

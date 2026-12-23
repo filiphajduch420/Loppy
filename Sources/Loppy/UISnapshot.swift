@@ -48,7 +48,7 @@ enum UISnapshot {
             return AnyView(SheetPicture(draft: d))
         }
         func form(_ samples: [PetAppearance]) -> AnyView {
-            AnyView(LookEditor(look: .constant(LookDraft(samples.first ?? Samples.dutch)), samples: samples).frame(width: 446, height: 1500))
+            AnyView(LookEditor(look: .constant(LookDraft(samples.first ?? Samples.dutch)), samples: samples).frame(width: 446, height: 1950))
         }
         return [
             ("menu-empty", menu(nil)), ("menu-immortal", menu(long)), ("menu-survival", menu(survival(82, 64, 100))),
@@ -132,7 +132,7 @@ enum UISnapshot {
         let w = NSWindow(contentRect: host.frame, styleMask: [.titled], backing: .buffered, defer: false)
         w.isReleasedWhenClosed = false
         w.contentView = host
-        try? await Task.sleep(for: .milliseconds(path.contains("-in-") || path.contains("several") || path.contains("crowd") || path.contains("look-") ? 2500 : 450))
+        try? await Task.sleep(for: .milliseconds(path.contains("-in-") || path.contains("several") || path.contains("crowd") || path.contains("look-") || path.contains("edit") ? 2500 : 450))
         host.setFrameSize(host.fittingSize)
         host.layoutSubtreeIfNeeded()
         guard let rep = host.bitmapImageRepForCachingDisplay(in: host.bounds) else { return false }

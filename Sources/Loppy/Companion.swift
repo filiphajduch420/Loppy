@@ -29,6 +29,8 @@ final class Companion: Identifiable {
     }
 
     var life: Life { saved.life }
+    /// What it looks like today: on some days it dresses up.
+    var look: PetAppearance { saved.look(on: app?.today ?? .now) }
     var isDead: Bool { life.isDead }
     var alerts: Set<LifeAlert> { life.alerts }
 
@@ -49,6 +51,13 @@ final class Companion: Identifiable {
         guard !isDead else { return }
         saved.life.serve(t)
         controller?.serve(t)
+        showMood(); save()
+    }
+
+    func snack() {
+        guard !isDead else { return }
+        saved.life.snack()
+        controller?.giveSnack()
         showMood(); save()
     }
 
@@ -79,9 +88,9 @@ final class Companion: Identifiable {
         }
     }
 
-    func setLook(_ look: PetAppearance, height: Double?) {
+    func setLook(_ look: PetAppearance, height: Double?, celebrates: Bool? = nil) {
         trying?.cancel(); trial = nil; trialHeight = nil
-        change { $0.appearance = look; if let height { $0.height = height } }
+        change { $0.appearance = look; if let height { $0.height = height }; if let celebrates { $0.celebrates = celebrates } }
         dress()                         // also when the look is the saved one again
     }
     func setHeight(_ h: Double) { trialHeight = nil; change { $0.height = h } }
@@ -97,9 +106,9 @@ final class Companion: Identifiable {
         saving = Task { try? await Task.sleep(for: .milliseconds(400)); if !Task.isCancelled { save() } }
     }
 
-    private func dress() {
+    func dress() {
         guard let c = controller else { return }
-        c.update(look: trial ?? saved.appearance)
+        c.update(look: trial ?? look)
         c.resize(trialHeight ?? saved.height)
         c.show(name: saved.showsName ? saved.name : nil)
         if c.activity != saved.activity { c.activity = saved.activity }

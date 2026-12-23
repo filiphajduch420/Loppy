@@ -45,7 +45,7 @@ struct AddPetView: View {
                     content.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                 }
                 VStack(spacing: 14) {
-                    PetStage(look: draft.look.look, height: draft.height, tag: draft.showsName && step.rawValue >= Step.name.rawValue ? draft.trimmedName : nil,
+                    PetStage(look: draft.shown, height: draft.height, tag: draft.showsName && step.rawValue >= Step.name.rawValue ? draft.trimmedName : nil,
                              showsDock: step == .dock)
                     if step == .look { SizeAndBuild(draft: draft); PhotoStrip(tray: draft.photos) }
                 }
@@ -84,7 +84,7 @@ struct AddPetView: View {
         case .photos: photosStep
         case .look:
             LookEditor(look: $draft.look, samples: draft.photos.readings.isEmpty ? Samples.all(draft.species) : [], choose: { draft.start(with: $0) },
-                       breed: draft.breed,
+                       breed: draft.breed, celebrates: $draft.celebrates, feast: draft.feast,
                        chooseKind: { draft.choose($0) }, changedBody: { draft.keepBody() })
                 .padding(.horizontal, 4)
         case .name: nameStep
@@ -262,7 +262,8 @@ struct AddPetView: View {
 
     private func finish() {
         do {
-            try model.adopt(name: draft.trimmedName, look: draft.look.look, height: draft.height, showsName: draft.showsName, mode: draft.mode)
+            try model.adopt(name: draft.trimmedName, look: draft.look.look, height: draft.height, showsName: draft.showsName, mode: draft.mode,
+                            celebrates: draft.celebrates)
             dismissWindow(id: WindowID.add)
         } catch { problem = model.explain(error) }
     }
@@ -302,9 +303,9 @@ struct EditPetView: View {
             if let draft {
                 @Bindable var draft = draft
                 HStack(alignment: .top, spacing: 0) {
-                    LookEditor(look: $draft.look, chooseKind: { draft.choose($0) }, changedBody: { draft.keepBody() })
+                    LookEditor(look: $draft.look, isEditing: true, celebrates: $draft.celebrates, feast: draft.feast, chooseKind: { draft.choose($0) }, changedBody: { draft.keepBody() })
                     VStack(spacing: 14) {
-                        PetStage(look: draft.look.look, height: draft.height, tag: pet?.saved.showsName == true ? pet?.saved.name : nil)
+                        PetStage(look: draft.shown, height: draft.height, tag: pet?.saved.showsName == true ? pet?.saved.name : nil)
                         SizeAndBuild(draft: draft)
                         PhotoStrip(tray: draft.photos)
                         if !draft.photos.readings.isEmpty {
@@ -317,12 +318,13 @@ struct EditPetView: View {
                 HStack {
                     Spacer()
                     Button("Cancel") { dismissWindow(id: WindowID.edit) }.keyboardShortcut(.cancelAction)
-                    Button("Done") { isDone = true; pet?.setLook(draft.look.look, height: draft.height); dismissWindow(id: WindowID.edit) }
+                    Button("Done") { isDone = true; pet?.setLook(draft.look.look, height: draft.height, celebrates: draft.celebrates); dismissWindow(id: WindowID.edit) }
                         .buttonStyle(.borderedProminent).keyboardShortcut(.defaultAction)
                 }
                 .controlSize(.large).padding(.horizontal, 24).padding(.vertical, 18)
                 .onChange(of: draft.look) { tryOut(draft) }
                 .onChange(of: draft.height) { tryOut(draft) }
+                .onChange(of: draft.celebrates) { tryOut(draft) }
                 .onChange(of: pet?.saved.height) { _, h in if let h { draft.follow(height: h) } }
             } else { Color.clear }
         }
@@ -338,7 +340,7 @@ struct EditPetView: View {
     private func begin() {
         let p = model.pet(model.editing) ?? model.pet
         isDone = false; pet = p
-        if draft == nil { draft = p.map { PetDraft($0.saved.appearance, height: $0.saved.height, isEditing: true) } }
+        if draft == nil { draft = p.map { PetDraft($0.saved.appearance, height: $0.saved.height, celebrates: $0.saved.celebrates, since: $0.saved.since, isEditing: true) } }
     }
 
     private func end() {
@@ -347,5 +349,5 @@ struct EditPetView: View {
         draft?.photos.clear(); draft = nil; pet = nil
     }
 
-    private func tryOut(_ d: PetDraft) { pet?.tryOut(d.look.look, height: d.height) }
+    private func tryOut(_ d: PetDraft) { pet?.tryOut(d.shown, height: d.height) }
 }

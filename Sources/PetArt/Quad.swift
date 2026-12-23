@@ -121,6 +121,9 @@ struct Quad {
             .concatenating(CGAffineTransform(translationX: c.x, y: c.y))
     }
 
+    /// Where on the neck something is worn, seen from the shoulder.
+    static let collarAt = 0.4
+
     static let legParts: [(PartID, PartID, PartID)] = [(.armNear, .armNearLower, .armNearPaw), (.armFar, .armFarLower, .armFarPaw),
                                                        (.haunch, .shinNear, .footNear), (.haunchFar, .shinFar, .footFar)]
 
@@ -137,6 +140,9 @@ struct Quad {
         }
         t[.neck] = Self.carry(rest.neck, rest.head, to: j.neck, j.head, stretch: true).concatenating(root)
         t[.neckBack] = t[.neck]
+        // Turns with the neck and slides along it, but is not stretched with it.
+        func ring(_ j: Joints) -> CGPoint { j.neck + (j.head - j.neck) * Self.collarAt }
+        t[.neckwear] = Self.carry(ring(rest), rest.head, to: ring(j), j.head).concatenating(root)
         t[.head] = turn(p.headRot, about: rest.head, dx: j.head.x - rest.head.x, dy: j.head.y - rest.head.y).concatenating(root)
         for i in tailAngles.indices {
             t[PartID.tails[i]] = Self.carry(rest.tail[i], rest.tail[i + 1], to: j.tail[i], j.tail[i + 1]).concatenating(root)

@@ -23,7 +23,9 @@ public struct PetBrain<R: RandomNumberGenerator> {
     private var rng: R
     private var land: Ground
     private var pace: Pace { .of(species) }
-    private var temper: Temper { .of(activity) }
+    private var temper: Temper { .of(activity).drowsy(drowsiness) }
+    /// The time of day, 0..<24. It sleeps more at night and stretches in the morning; nil: always the middle of the day.
+    public var hour: Double?
 
     /// Hops or walks left of the current outing.
     private var outing = 0
@@ -35,11 +37,28 @@ public struct PetBrain<R: RandomNumberGenerator> {
     private var quiet = 0.0
     private var napNext = false
     private var errands: [Errand] = []
+    /// It has just slept.
+    private var woke = false
     /// The last planned step was a walk (not a hop) along the ground, so all of the way has to stay good, not just its end.
     private var onFoot = false
 
-    /// Somewhere to go: a bowl, or where the owner called it.
-    private struct Errand { var x: CGFloat; var treat: Treat?; var steps: Int }
+    /// Something to do in place once it is there, looking towards `facing`.
+    public struct Act: Equatable, Sendable {
+        public var pose: PetPose, seconds: Double, facing: CGFloat?
+        public init(_ pose: PetPose, _ seconds: Double, facing: CGFloat? = nil) { self.pose = pose; self.seconds = seconds; self.facing = facing }
+    }
+
+    /// Somewhere to go and what to do there.
+    private struct Errand {
+        enum Kind: Equatable { case bowl(Treat), call, play }
+        var kind: Kind
+        /// How far before `x` it stops, on the nearer side.
+        var x: CGFloat, before: CGFloat = 0
+        var steps: Int
+        var rushes = false
+        var isThere = false
+        var acts: [Act] = []
+    }
 
     public init(world: PetWorld, species: Species, scale: CGFloat = 1, x: CGFloat? = nil, rng: R) {
         self.world = world; self.species = species; self.scale = scale; self.rng = rng
@@ -61,6 +80,7 @@ public struct PetBrain<R: RandomNumberGenerator> {
     public mutating func next() -> PetStep {
         let s = plan()
         if s.pose != .sleep { quiet += s.duration }
+        woke = s.pose == .sleep && s.duration > 12
         let moves = s.from != s.to || s.apex > 0 || s.pose == .special
         owed += moves ? s.duration * (1 - temper.motion) / temper.motion : -s.duration
         owed = min(180, max(-240, owed))
@@ -76,11 +96,12 @@ public struct PetBrain<R: RandomNumberGenerator> {
         }
         if outing > 0 { outing -= 1; return roam() }
         if isWeak { return planWeak() }
+        if woke, !napNext, !reduceMotion, let s = wakeUp() { return s }
         if napNext { napNext = false; return rest(.sleep, 20...45) }
         if rested, reduceMotion, chance(temper.relocates) { rested = false; return roam() }
         if rested, owed <= 0, !reduceMotion {
             rested = false
-            if chance(0.12) { return special() }
+            if chance(0.12 * (1 - 0.7 * drowsiness)) { return special() }
             if chance(0.4) { facingRight.toggle() }
             outing = Int.random(in: pace.hops ? temper.hops : temper.walks, using: &rng) - 1
             return roam()
@@ -88,14 +109,46 @@ public struct PetBrain<R: RandomNumberGenerator> {
         rested = true
         if quiet > temper.quiet { quiet = 0; return rest(.sleep, temper.longSleep) }
         if owed <= 0, !reduceMotion { return rest(chance(0.6) ? .idle : .sit, 2...4.5) }        // just catching its breath
+        let tired = drowsiness
+        if tired > 0, !reduceMotion, chance(0.12 * tired) { napNext = chance(0.6); return act(.yawn) }
         switch Double.random(in: 0..<1, using: &rng) {
-        case ..<0.55: return rest(.idle, 2.5...6)
-        case ..<0.8: return rest(.sit, 3...7)
-        case ..<0.95:
-            napNext = chance(0.18)              // sometimes it dozes off lying down
-            return rest(.lie, 6...13)
+        case ..<(0.55 - 0.25 * tired): return rest(.idle, 2.5...6)
+        case ..<(0.8 - 0.3 * tired): return rest(.sit, 3...7)
+        case ..<(0.95 - 0.2 * tired):
+            napNext = chance(0.18 + 0.3 * tired)            // sometimes it dozes off lying down
+            return chance(0.35) ? rest(.lounge, 8...18) : rest(.lie, 6...13)
         default: return rest(.sleep, temper.nap)
         }
+    }
+
+    /// 0 by day, 1 at night, in between in the evening and early in the morning.
+    private var drowsiness: Double {
+        guard let hour else { return 0 }
+        switch hour {
+        case ..<5.5: return 1
+        case ..<7: return (7 - hour) / 1.5
+        case ..<20: return 0
+        case ..<22.5: return (hour - 20) / 2.5
+        default: return 1
+        }
+    }
+
+    /// After a sleep: a good stretch in the morning, now and then at other times.
+    private mutating func wakeUp() -> PetStep? {
+        let morning = hour.map { $0 >= 5 && $0 < 10 } ?? false
+        guard chance(morning ? 0.9 : 0.5) else { return nil }
+        return act(morning || chance(0.6) ? .stretch : .yawn)
+    }
+
+    /// One of the movements in place, as long as it usually takes.
+    private mutating func act(_ p: PetPose) -> PetStep {
+        onFoot = false
+        return stay(p, Self.takes(p))
+    }
+
+    /// Seconds.
+    public static func takes(_ p: PetPose) -> Double {
+        switch p { case .yawn: 1.9; case .stretch: 2.3; case .greet: 2; case .sniff: 1.8; case .stalk: 1.2; case .nudge: 0.7; default: 1.5 }
     }
 
     private mutating func planWeak() -> PetStep {
@@ -166,10 +219,12 @@ public struct PetBrain<R: RandomNumberGenerator> {
         return jump(from: position, to: target)
     }
 
-    private var speed: CGFloat { pace.speed * scale * (isWeak ? Pace.weakSpeed : 1) }
+    /// It is running after something.
+    private var rushes: Bool { !isWeak && errands.first?.rushes == true }
+    private var speed: CGFloat { pace.speed * scale * (isWeak ? Pace.weakSpeed : rushes ? Pace.rush : 1) }
 
     private mutating func strideLength() -> CGFloat {
-        if pace.hops { return CGFloat.random(in: isWeak ? Pace.weakHop : Pace.hop, using: &rng) * scale }
+        if pace.hops { return CGFloat.random(in: isWeak ? Pace.weakHop : rushes ? Pace.rushHop : Pace.hop, using: &rng) * scale }
         return speed * CGFloat(Double.random(in: isWeak ? Pace.weakWalk : Pace.walk, using: &rng))
     }
 
@@ -181,7 +236,7 @@ public struct PetBrain<R: RandomNumberGenerator> {
         onFoot = !pace.hops
         if pace.hops {
             let apex = isWeak ? 5 : CGFloat.random(in: 11...16, using: &rng)
-            return PetStep(pose: .walk, from: from, to: p, apex: apex * scale, duration: isWeak ? Pace.weakHopTime : Pace.hopTime, facingRight: facingRight)
+            return PetStep(pose: .walk, from: from, to: p, apex: apex * scale, duration: isWeak ? Pace.weakHopTime : rushes ? Pace.rushHopTime : Pace.hopTime, facingRight: facingRight)
         }
         return PetStep(pose: .walk, from: from, to: p, apex: 0, duration: max(0.1, Double(abs(p.x - from.x) / speed)), facingRight: facingRight)
     }
@@ -261,16 +316,43 @@ public struct PetBrain<R: RandomNumberGenerator> {
     /// Food and water can wait for each other; another bowl of the same kind replaces the first.
     public mutating func visit(bowl p: CGPoint, _ t: Treat) {
         attend()
-        let e = Errand(x: p.x, treat: t, steps: patience)
-        if let i = errands.firstIndex(where: { $0.treat == t }) { errands[i] = e } else { errands.append(e) }
+        let e = Errand(kind: .bowl(t), x: p.x, before: bowlDistance, steps: patience,
+                       acts: [Act(t == .food ? .eat : .drink, Double.random(in: 2.8...3.2, using: &rng), facing: p.x)])
+        if let i = errands.firstIndex(where: { $0.kind == e.kind }) { errands[i] = e } else { errands.append(e) }
     }
 
-    /// Comes to `x` with the next steps, as far as the ground allows. Bowls wait until it has been there.
+    /// Comes to `x` with the next steps, as far as the ground allows, and is glad to be there. Bowls wait until then.
     public mutating func summon(to x: CGFloat) {
         attend()
-        errands.removeAll { $0.treat == nil }
-        errands.insert(Errand(x: x, treat: nil, steps: patience), at: 0)
+        errands.removeAll { $0.kind == .call || $0.kind == .play }
+        let sit = Act(isWeak ? .weak : .sit, Double.random(in: 4...8, using: &rng))
+        errands.insert(Errand(kind: .call, x: x, steps: patience, acts: isWeak || reduceMotion ? [sit] : [Act(.greet, Self.takes(.greet)), sit]), at: 0)
     }
+
+    /// A leap of joy, or whatever comes closest to it.
+    public mutating func joy() -> PetStep { attend(); return special() }
+
+    // MARK: Playing
+
+    /// Goes to `x`, or `before` it, and does something there. What it was told earlier comes first.
+    public mutating func play(at x: CGFloat, before: CGFloat = 0, rushes: Bool = false, then acts: [Act] = []) {
+        attend()
+        errands.append(Errand(kind: .play, x: x, before: before, steps: patience, rushes: rushes, acts: acts))
+    }
+    /// The same without going anywhere.
+    public mutating func play(_ acts: [Act]) {
+        attend()
+        errands.append(Errand(kind: .play, x: position.x, steps: 0, isThere: true, acts: acts))
+    }
+    public mutating func stopPlaying() { errands.removeAll { $0.kind == .play } }
+
+    /// It has something to do.
+    public var isBusy: Bool { !errands.isEmpty }
+    /// On foot, without a jump over the Dock's edge.
+    public func canWalk(to x: CGFloat) -> Bool { land.stretch(at: position.x).contains(x) }
+    /// The ground it can walk on from here.
+    public var reach: ClosedRange<CGFloat> { land.stretch(at: position.x) }
+    public mutating func turn(to x: CGFloat) { if x != position.x { facingRight = x > position.x } }
 
     /// Ends a sleep early. Only for a resting animal: the returned step replaces the running one.
     public mutating func wake() -> PetStep {
@@ -291,25 +373,34 @@ public struct PetBrain<R: RandomNumberGenerator> {
     private var patience: Int { 20 + Int(min(20_000, world.screen.width) / (Pace.weakHop.lowerBound * scale)) }
 
     private mutating func runErrand() -> PetStep? {
-        guard let e = errands.first else { return nil }
-        let foot = land.stretch(at: position.x)
-        var goal = e.treat == nil ? place(e.x).x : beside(place(e.x).x)
-        if isWeak { goal = min(foot.upperBound, max(foot.lowerBound, goal)) }
-        if e.steps > 0, abs(goal - position.x) > 1 {
-            errands[0].steps -= 1
-            if reduceMotion { return fade(from: position, to: place(goal)) }
-            if let s = move(right: goal > position.x, goal: goal) { return s }
+        while let e = errands.first {
+            if !e.isThere {
+                let foot = land.stretch(at: position.x)
+                var goal = e.before == 0 ? place(e.x).x : beside(place(e.x).x, e.before)
+                if isWeak { goal = min(foot.upperBound, max(foot.lowerBound, goal)) }
+                if e.steps > 0, abs(goal - position.x) > 1 {
+                    errands[0].steps -= 1
+                    if reduceMotion { return fade(from: position, to: place(goal)) }
+                    if let s = move(right: goal > position.x, goal: goal) {
+                        // Nothing to do there: with this step the errand is done.
+                        if e.acts.isEmpty, position.x == goal { errands.removeFirst() }
+                        return s
+                    }
+                }
+                errands[0].isThere = true
+            }
+            guard let a = e.acts.first else { errands.removeFirst(); continue }
+            errands[0].acts.removeFirst()
+            if errands[0].acts.isEmpty { errands.removeFirst() }
+            if let x = a.facing { turn(to: place(x).x) }
+            return a.pose == .special ? special() : { onFoot = false; return stay(a.pose, a.seconds) }()
         }
-        errands.removeFirst()
-        guard let t = e.treat else { return rest(isWeak ? .weak : .sit, 4...8) }
-        let bowl = place(e.x).x
-        if bowl != position.x { facingRight = bowl > position.x }
-        return rest(t == .food ? .eat : .drink, 2.8...3.2)
+        return nil
     }
 
     /// Where to stand at a bowl: on the near side, or on the other when there is no room.
-    private func beside(_ bowl: CGFloat) -> CGFloat {
-        let foot = land.stretch(at: bowl), near = position.x > bowl ? bowlDistance : -bowlDistance
+    private func beside(_ bowl: CGFloat, _ away: CGFloat) -> CGFloat {
+        let foot = land.stretch(at: bowl), near = position.x > bowl ? away : -away
         if foot.contains(bowl + near) { return bowl + near }
         if foot.contains(bowl - near) { return bowl - near }
         return bowl - foot.lowerBound > foot.upperBound - bowl ? foot.lowerBound : foot.upperBound

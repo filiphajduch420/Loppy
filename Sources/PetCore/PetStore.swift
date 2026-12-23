@@ -12,14 +12,19 @@ public struct SavedPet: Codable, Equatable, Sendable {
     public var showsName: Bool
     public var activity: Activity
     public var life: Life
+    /// The day it moved in; nil in files before 0.2 until the store has found out.
+    public var since: Date?
+    /// Dresses up for Christmas and on the day it moved in.
+    public var celebrates: Bool
 
     public init(name: String, appearance: PetAppearance, height: Double = SavedPet.defaultHeight, showsName: Bool = false,
-                activity: Activity = .normal, life: Life = Life()) {
+                activity: Activity = .normal, life: Life = Life(), since: Date? = nil, celebrates: Bool = true) {
         self.name = name; self.appearance = appearance; self.height = height; self.showsName = showsName
-        self.activity = activity; self.life = life
+        self.activity = activity; self.life = life; self.since = since; self.celebrates = celebrates
     }
 
-    /// Files from the prototype (version 1) have no size, name tag, activity or life.
+    /// Files from the prototype (version 1) have no size, name tag, activity or life. The version stays 2 as long as
+    /// an older app can read the file and only misses something.
     public init(from d: any Decoder) throws {
         let c = try d.container(keyedBy: CodingKeys.self)
         name = try c.decode(String.self, forKey: .name)
@@ -29,6 +34,8 @@ public struct SavedPet: Codable, Equatable, Sendable {
         showsName = try c.decodeIfPresent(Bool.self, forKey: .showsName) ?? false
         activity = try c.decodeIfPresent(Activity.self, forKey: .activity) ?? .normal
         life = try c.decodeIfPresent(Life.self, forKey: .life) ?? Life()
+        since = try? c.decodeIfPresent(Date.self, forKey: .since)
+        celebrates = try c.decodeIfPresent(Bool.self, forKey: .celebrates) ?? true
     }
 }
 
@@ -53,7 +60,10 @@ public struct PetStore: Sendable {
         guard FileManager.default.fileExists(atPath: file.path) else { return .none }
         guard let d = try? Data(contentsOf: file) else { return .unreadable }
         if Self.isNewer(d) { return .newer }
-        if let p = try? JSONDecoder().decode(SavedPet.self, from: d) { return .pet(p) }
+        if var p = try? JSONDecoder().decode(SavedPet.self, from: d) {
+            if p.since == nil { p.since = movedIn }
+            return .pet(p)
+        }
         return .broken(setAside())
     }
 
@@ -71,6 +81,9 @@ public struct PetStore: Sendable {
         try checkOverwriting()
         if FileManager.default.fileExists(atPath: file.path) { try FileManager.default.removeItem(at: file) }
     }
+
+    /// Its folder was made when it came. (The file is another one after every change.)
+    private var movedIn: Date? { (try? FileManager.default.attributesOfItem(atPath: folder.path))?[.creationDate] as? Date }
 
     public enum Failure: Error { case newer, unreadable }
 

@@ -72,7 +72,7 @@ struct LookDraft: Equatable {
         if keepsBody || base.shape.legs != old.shape.legs { n.shape.legs = base.shape.legs }
         if keepsBody || base.shape.muzzle != old.shape.muzzle { n.shape.muzzle = base.shape.muzzle }
         if keepsBody || base.shape.tail != old.shape.tail { n.shape.tail = base.shape.tail }
-        n.patternSeed = base.patternSeed
+        n.patternSeed = base.patternSeed; n.outfit = base.outfit
         let own = base.pattern != old.pattern
         givenPattern = new.pattern; givenColor = new.patternColor
         base = n
@@ -246,6 +246,9 @@ final class PetDraft {
     var name = ""
     var showsName = false
     var mode = LifeMode.immortal
+    var celebrates = true
+    /// When the animal that is being edited moved in.
+    @ObservationIgnored private var since: Date?
     let photos = PhotoTray()
     /// An animal that already has its look: photos are only for comparison until `usePhotos()`.
     let isEditing: Bool
@@ -255,11 +258,12 @@ final class PetDraft {
     @ObservationIgnored private var usesPhotos = false
 
     /// `height` of the animal that is being edited.
-    init(_ look: PetAppearance, height: Double? = nil, isEditing: Bool = false) {
+    init(_ look: PetAppearance, height: Double? = nil, celebrates: Bool = true, since: Date? = nil, isEditing: Bool = false) {
         self.isEditing = isEditing
         let usual = look.kind?.traits.height ?? SavedPet.defaultHeight
         self.height = height ?? usual
         ownsHeight = height != nil && height != usual && height != SavedPet.defaultHeight
+        self.celebrates = celebrates; self.since = since
         sample = look
         species = look.species
         self.look = LookDraft(look)
@@ -268,12 +272,18 @@ final class PetDraft {
     }
     convenience init() { self.init(Samples.standard(.cat)) }
 
+    /// On the desktop today.
+    var shown: PetAppearance { asSaved.look(on: .now) }
+    var feast: Feast? { asSaved.feast(on: .now) }
+    private var asSaved: SavedPet { SavedPet(name: "", appearance: look.look, since: since, celebrates: celebrates) }
+
     var trimmedName: String { name.trimmingCharacters(in: .whitespacesAndNewlines) }
 
     /// Another species: its own suggestion, nothing carried over.
     private func startOver() {
         sample = Samples.standard(species)
         suggested = suggestion(keeping: sample) ?? sample
+        suggested.outfit = look.base.outfit
         look = LookDraft(suggested)
         ownsBody = false; ownsType = false
         fitHeight()
@@ -315,7 +325,7 @@ final class PetDraft {
         guard !r.isEmpty else { return nil }
         var s = PhotoAnalyzer.suggest(species, from: r)
         if guess?.isSure != true { s.fur = old.fur; s.build = old.build; s.shape = old.shape }
-        s.patternSeed = old.patternSeed
+        s.patternSeed = old.patternSeed; s.outfit = old.outfit
         return s
     }
 
@@ -350,6 +360,7 @@ final class PetDraft {
     /// A sample coat instead of photos.
     func start(with s: PetAppearance) {
         var s = s
+        s.outfit = look.base.outfit
         if ownsBody { let b = look.base; s.shape = b.shape; s.ears = b.ears; s.fur = b.fur; s.build = b.build }
         sample = s; suggested = s; look = LookDraft(s)
     }

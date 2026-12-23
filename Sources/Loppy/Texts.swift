@@ -170,6 +170,20 @@ extension Activity {
     }
 }
 
+extension Outfit.Neck {
+    var title: LocalizedStringKey {
+        switch self { case .none: "Nothing"; case .collar: "Collar"; case .scarf: "Scarf"; case .bandana: "Bandana"; case .bowTie: "Bow Tie" }
+    }
+}
+
+extension Outfit.Hat {
+    var title: LocalizedStringKey {
+        switch self {
+        case .none: "Nothing"; case .santa: "Santa Hat"; case .beanie: "Winter Hat"; case .party: "Party Hat"; case .bow: "Bow"; case .flower: "Flower"
+        }
+    }
+}
+
 extension LifeMode {
     var title: LocalizedStringKey { self == .immortal ? "Immortal" : "Survival" }
     var explanation: LocalizedStringKey {

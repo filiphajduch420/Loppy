@@ -14,7 +14,13 @@ protocol QuadRig: Rig {
     func head() -> (behind: [RigPart], front: [RigPart])
 }
 
-struct HeadJoints { var earNear: CGPoint, earFar: CGPoint, eye: CGPoint, mouth: CGPoint; var hanging = -0.35 }
+struct HeadJoints {
+    var earNear: CGPoint, earFar: CGPoint, eye: CGPoint, mouth: CGPoint; var hanging = -0.35
+    /// The crown, where a hat sits, and how large one fits.
+    var crown: CGPoint, hatSize = 1.0
+    /// The upper lip of a yawning animal.
+    var yawn: CGPoint
+}
 
 extension QuadRig {
     /// Fits the skeleton to its head: how it eats and lies, and the scale that gives it its height.
@@ -32,6 +38,8 @@ extension QuadRig {
         let head = t[.head] ?? .identity, lift = look.ears == .upright ? 1 : joints.hanging, j = joints
         t[.earNear] = turn(p.earNear * lift, about: place(j.earNear)).concatenating(head)
         t[.earFar] = turn(p.earFar * lift, about: place(j.earFar)).concatenating(head)
+        t[.hat] = head
+        t[.mouth] = turn(0, about: place(j.yawn), sy: max(0.001, p.mouth)).concatenating(head)
         t[.eye] = turn(0, about: place(j.eye), sy: p.eye < 0.2 ? 0.001 : p.eye).concatenating(head)
         t[.eyelid] = turn(0, about: place(j.eye), sy: p.eye < 0.2 ? 1 : 0.001).concatenating(head)
         t[.tongue] = turn(0, about: place(j.mouth), sy: max(0.001, p.tongue)).concatenating(head)
@@ -40,7 +48,13 @@ extension QuadRig {
 
     func parts() -> [RigPart] {
         let whole = CGAffineTransform(scaleX: size, y: size), onNeck = place.map.concatenating(whole), h = head()
-        return h.behind.map { $0.mapped(onNeck) } + coat.body().map { $0.mapped(whole) } + h.front.map { $0.mapped(onNeck) }
+        var front = h.front
+        // Upright ears stand on both sides of a cap, hanging ones come out from under it.
+        let between = look.ears == .upright && Wear.sitsBetweenEars(look.outfit)
+        if let hat = Wear.hat(look.outfit, at: joints.crown + CGPoint(between || look.ears == .floppy ? 0 : -1.5, 0), size: joints.hatSize, tilt: 3) {
+            front.insert(hat, at: between ? front.firstIndex { $0.id == .earNear } ?? front.count : front.count)
+        }
+        return h.behind.map { $0.mapped(onNeck) } + coat.body().map { $0.mapped(whole) } + front.map { $0.mapped(onNeck) }
     }
 
     var body: CGRect {
@@ -48,5 +62,6 @@ extension QuadRig {
         return CGRect(x: b.minX * size, y: 0, width: b.width * size, height: b.maxY * size)
     }
 
+    var bite: CGPoint { let p = place(joints.yawn); return CGPoint(p.x * size, p.y * size) }
     var pace: Double { coat.q.legs * size }
 }

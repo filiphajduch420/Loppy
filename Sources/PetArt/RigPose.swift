@@ -26,6 +26,8 @@ public struct RigPose: Equatable, Sendable {
     /// Bend added at every joint of the tail, and more of it towards the tip.
     public var tailCurl = 0.0, tailTip = 0.0
     public var tongue = 0.0
+    /// Wide open in a yawn.
+    public var mouth = 0.0
     /// 1: the mouth is in the bowl, or the chin on the ground, whatever the shape of the animal.
     public var graze = 0.0, chin = 0.0
     public init() {}
@@ -35,7 +37,7 @@ public struct RigPose: Equatable, Sendable {
     private nonisolated(unsafe) static let fields: [WritableKeyPath<RigPose, Double>] = [
         \.rootY, \.rootRot, \.scaleX, \.scaleY, \.torsoRot, \.torsoY, \.headX, \.headY, \.headRot,
         \.earNear, \.earFar, \.armNear, \.armFar, \.haunch, \.footNear, \.footFar, \.footX, \.tail, \.eye,
-        \.torsoX, \.chest, \.rump, \.tailCurl, \.tailTip, \.tongue, \.graze, \.chin,
+        \.torsoX, \.chest, \.rump, \.tailCurl, \.tailTip, \.tongue, \.mouth, \.graze, \.chin,
         \.foreNear.x, \.foreNear.y, \.foreNear.rot, \.foreFar.x, \.foreFar.y, \.foreFar.rot,
         \.hindNear.x, \.hindNear.y, \.hindNear.rot, \.hindFar.x, \.hindFar.y, \.hindFar.rot,
     ]

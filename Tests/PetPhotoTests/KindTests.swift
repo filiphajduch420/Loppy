@@ -59,6 +59,22 @@ func aClearBreedGivesItsBody(_ breed: String, _ body: BodyKind, _ height: Double
     #expect(other(.cat) == nil && other(.cat, ["furniture": 0.9]) == nil)
 }
 
+@Test func aShepherdHasDarkEndsUnlessTheyWereSeenLight() {
+    func shepherd(_ colors: [CoatRegion: UInt32], _ breed: String = "german_shepherd") -> PetAppearance {
+        var r = PhotoReading()
+        r.labels = dog([breed: 0.8])
+        for (k, h) in colors { r.samples[k] = .init(color: OKLab(PetColor(h)), weight: 1) }
+        return PhotoAnalyzer.suggest(.dog, from: [r])
+    }
+    let tan = shepherd([.back: 0xC99A62])
+    #expect(tan.pattern == .points && OKLab(tan.patternColor).L < 0.4)
+    let seen = shepherd([.back: 0xC99A62, .ears: 0x4A3A30])
+    #expect(seen.pattern == .points && Drawn.off(seen.patternColor, PetColor(0x4A3A30)) < 0.02)
+    #expect(shepherd([.back: 0xC99A62, .ears: 0x3A2E2A, .paws: 0xC99A62]).pattern == .solid)        // tan paws
+    #expect(shepherd([.back: 0x25232A]).pattern == .solid && shepherd([.back: 0xF5F1EA]).pattern == .solid)
+    #expect(shepherd([.back: 0xC99A62], "collie").pattern == .solid && shepherd([.back: 0xC99A62], "beagle").pattern == .solid)
+}
+
 @Test func theBreedShapesTheAnimalAndSeenEarsWin() {
     var r = PhotoReading()
     r.labels = dog(["german_shepherd": 0.8])

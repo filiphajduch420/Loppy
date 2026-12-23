@@ -31,10 +31,14 @@ desktop, jumps onto the Dock, sits, sleeps, and comes when you call it. No photo
 - **Looks like yours.** Colors, markings and ears are read from your photos; for dogs Loppy also guesses the type. Everything can be
   tuned by hand.
 - **More than one.** Up to six animals live on the desktop together, each with its own look, name, size and way of life.
-- **Something to do with it.** Pet it, pick it up and put it down on the Dock, call it, feed it, give it water.
+- **Something to do with it.** Pet it, pick it up and put it down on the Dock, call it, feed it, throw it a ball or give it a treat.
+- **A character of its own.** Dogs fetch and wag, cats watch the cursor and pounce, rabbits flop and leap for joy. They play with each
+  other, get sleepy in the evening and stretch in the morning.
+- **Dressed up.** Collars, scarves, bow ties and hats; a Santa hat in December.
 - **Two ways to live.** *Immortal* is just company. In *Survival* it needs food and water, and it can die (and be brought back).
 - **A quiet guest.** It lives behind your windows, and hides for password and payment prompts and for full screen.
 - **Light.** Native Swift, no third-party code, well under 1 % of one CPU core for each animal on average. It stops when nobody can see it.
+- **Goes with you.** Save your pet as a picture, or as a file for another Mac.
 - **Private.** Photos are read on your Mac and never stored or sent.
 - **English and Czech.**
 

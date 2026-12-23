@@ -36,22 +36,25 @@ public struct PetAppearance: Codable, Hashable, Sendable {
     public var shape: BodyShape
     /// Fixed seed: patches and stripes look the same after every launch.
     public var patternSeed: UInt64
+    public var outfit: Outfit
 
     public init(species: Species, colors: [CoatRegion: PetColor], pattern: CoatPattern, patternColor: PetColor,
-                ears: EarStyle, fur: FurLength, build: Build, shape: BodyShape = BodyShape(), patternSeed: UInt64) {
+                ears: EarStyle, fur: FurLength, build: Build, shape: BodyShape = BodyShape(), patternSeed: UInt64,
+                outfit: Outfit = Outfit()) {
         self.species = species; self.colors = colors; self.pattern = pattern; self.patternColor = patternColor
         self.ears = ears; self.fur = fur; self.build = build; self.shape = shape
-        self.patternSeed = patternSeed
+        self.patternSeed = patternSeed; self.outfit = outfit
     }
 
-    /// Files of the prototype have no shape.
+    /// Files of the prototype have no shape, those before 0.2 no outfit.
     public init(from d: any Decoder) throws {
         let c = try d.container(keyedBy: CodingKeys.self)
         self.init(species: try c.decode(Species.self, forKey: .species), colors: try c.decode([CoatRegion: PetColor].self, forKey: .colors),
                   pattern: try c.decode(CoatPattern.self, forKey: .pattern), patternColor: try c.decode(PetColor.self, forKey: .patternColor),
                   ears: try c.decode(EarStyle.self, forKey: .ears), fur: try c.decode(FurLength.self, forKey: .fur),
                   build: try c.decode(Build.self, forKey: .build), shape: try c.decodeIfPresent(BodyShape.self, forKey: .shape) ?? BodyShape(),
-                  patternSeed: try c.decode(UInt64.self, forKey: .patternSeed))
+                  patternSeed: try c.decode(UInt64.self, forKey: .patternSeed),
+                  outfit: (try? c.decodeIfPresent(Outfit.self, forKey: .outfit)) ?? Outfit())
     }
 
     public subscript(_ region: CoatRegion) -> PetColor { colors[region] ?? colors[.back] ?? PetColor(0xB08D6A) }
@@ -59,6 +62,9 @@ public struct PetAppearance: Codable, Hashable, Sendable {
 
 public enum PetPose: String, Codable, CaseIterable, Sendable {
     case idle, walk, jump, land, sit, lie, sleep, eat, drink, petted, held, fall, special, weak, dead
+    /// `lounge`: its own way to lie about – a rabbit on its side, a cat with its paws tucked in, a dog with its chin on the ground.
+    /// `greet`: how it shows that it is glad. `stalk`: about to pounce. `nudge`: pushes a ball, or picks it up.
+    case lounge, yawn, stretch, greet, sniff, stalk, nudge
 }
 
 /// Global Cocoa coordinates, origin at the bottom left of the main screen.
