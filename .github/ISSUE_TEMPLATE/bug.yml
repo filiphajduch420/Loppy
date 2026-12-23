@@ -1,0 +1,50 @@
+name: Bug report
+description: Something does not work as it should
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: "Issues are public. Please crop private things out of screenshots. You can write in English or Czech."
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you do, what happened, and what did you expect?
+    validations: { required: true }
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can it be repeated?
+      placeholder: |
+        1. …
+        2. …
+  - type: input
+    id: version
+    attributes:
+      label: Version of Loppy
+      description: Settings → About
+    validations: { required: true }
+  - type: input
+    id: mac
+    attributes:
+      label: Mac and macOS version
+      placeholder: MacBook Pro M1, macOS 26.5
+    validations: { required: true }
+  - type: dropdown
+    id: dock
+    attributes:
+      label: Dock
+      description: Only if it is about where the pet stands
+      options: [At the bottom, At the bottom and hides itself, On the left or right]
+  - type: checkboxes
+    id: also
+    attributes:
+      label: Does any of this apply?
+      options:
+        - label: More than one display
+        - label: Loppy has the Accessibility permission
+        - label: Another app that draws on the desktop is running
+  - type: textarea
+    id: more
+    attributes:
+      label: Screenshots or a crash report

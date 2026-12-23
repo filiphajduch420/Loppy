@@ -1,0 +1,33 @@
+name: My pet does not look right
+description: Wrong colors, markings, ears or body type from photos
+labels: [likeness]
+body:
+  - type: markdown
+    attributes:
+      value: "**Issues are public.** Attach a photo only if it is yours and you are happy for everyone to see it. A description helps too."
+  - type: dropdown
+    id: species
+    attributes:
+      label: Animal
+      options: [Cat, Dog, Rabbit]
+    validations: { required: true }
+  - type: input
+    id: breed
+    attributes:
+      label: Breed or type, if you know it
+  - type: textarea
+    id: wrong
+    attributes:
+      label: What is wrong?
+      placeholder: The chest is white in the photo, but Loppy draws it grey.
+    validations: { required: true }
+  - type: textarea
+    id: light
+    attributes:
+      label: How were the photos taken?
+      placeholder: Three photos, indoors, evening, one from above
+  - type: input
+    id: version
+    attributes:
+      label: Version of Loppy
+    validations: { required: true }
