@@ -88,11 +88,8 @@ enum Wear {
 
     // MARK: On the head
 
-    /// A cap is drawn down between upright ears; everything else is put on in front of them, where it can be seen.
-    static func sitsBetweenEars(_ o: Outfit) -> Bool { o.hat == .santa || o.hat == .beanie }
-
-    /// `at` is the middle of the hat's brim.
-    static func hat(_ o: Outfit, at p: CGPoint, size k: Double, tilt: Double) -> RigPart? {
+    /// `at` is the middle of the hat's brim. `stands`: between upright ears, so its tip nods over the ear instead of lying on it.
+    static func hat(_ o: Outfit, at p: CGPoint, size k: Double, tilt: Double, stands: Bool = false) -> RigPart? {
         let color = o.hatColor
         func here(_ path: CGPath) -> CGPath { Shape.moved(path, CGAffineTransform(translationX: p.x, y: p.y).rotated(by: tilt * .pi / 180).scaledBy(x: k, y: k)) }
         func inside(_ c: CGContext) { c.translateBy(x: p.x, y: p.y); c.rotate(by: tilt * .pi / 180); c.scaleBy(x: k, y: k) }
@@ -108,12 +105,16 @@ enum Wear {
         case .santa:
             let cone = here(Shape.closed((-9.4, 0), [(-9.6, 4, -9.2, 7.4, -11.2, 9), (-12, 9.6, -15.6, 10, -16.4, 11), (-15.4, 17.6, -7, 22.4, 1, 20.4),
                                                      (7, 17.6, 9.6, 8, 9.4, 0), (4, -1.6, -4, -1.6, -9.4, 0)]))
-            let fluff = here(Shape.furry(brim(cream, 11.4, 3.1), every: 3.6, curls: true) { _ in 0.8 })
-            return part(.hat, [cloth(cone, color) { c in
+            let tall = here(Shape.closed((-9.2, 0), [(-9.2, 6, -7.6, 11.4, -7, 15.6), (-8.4, 17.6, -11.6, 17.4, -13.6, 17.6), (-13.4, 23.4, -5, 27.8, 1.4, 23.6),
+                                                     (7, 19.6, 9.4, 9, 9.2, 0), (4, -1.6, -4, -1.6, -9.2, 0)]))
+            let fluff = here(Shape.furry(brim(cream, stands ? 10.6 : 11.4, 3.1), every: 3.6, curls: true) { _ in 0.8 })
+            return part(.hat, [cloth(stands ? tall : cone, color) { c in
                 inside(c)
                 c.setStrokeColor(color.shade.cg(0.35)); c.setLineWidth(1); c.setLineCap(.round)       // a fold
-                c.move(to: CGPoint(-10, 9.4)); c.addQuadCurve(to: CGPoint(1.6, 15.6), control: CGPoint(-6.4, 16)); c.strokePath()
-            }, puff(CGPoint(-14.8, 9.6), 3.4, cream), cloth(fluff, cream, depth: 0.6)], outline: color.contour)
+                if stands { c.move(to: CGPoint(-7, 15.6)); c.addQuadCurve(to: CGPoint(0.6, 19.4), control: CGPoint(-4.4, 19.6)) }
+                else { c.move(to: CGPoint(-10, 9.4)); c.addQuadCurve(to: CGPoint(1.6, 15.6), control: CGPoint(-6.4, 16)) }
+                c.strokePath()
+            }, puff(stands ? CGPoint(-13.8, 16.4) : CGPoint(-14.8, 9.6), 3.4, cream), cloth(fluff, cream, depth: 0.6)], outline: color.contour)
         case .beanie:
             let cap = here(Shape.closed((-9.8, 0), [(-10.4, 9, -6, 15, 0, 15), (6, 15, 10.4, 9, 9.8, 0), (4, -1.6, -4, -1.6, -9.8, 0)]))
             let light = color.luma > 0.75 ? color.mixed(color.shade, 0.35) : color.mixed(.white, 0.5)

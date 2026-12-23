@@ -27,6 +27,12 @@ if let out = value("--wardrobe") {              // collars, scarves and hats
     DebugMemoryGuard.start()
     exit(PoseSheet.wardrobe(species).map { ImageFile.writePNG($0, to: out) } == true ? 0 : 1)
 }
+if let file = value("--pet"), let out = value("--out") {        // one saved pet in every hat, large
+    DebugMemoryGuard.start()
+    guard let p = try? PetFile.read(URL(fileURLWithPath: file)) else { exit(1) }
+    let looks = Outfit.Hat.allCases.map { h in var l = p.appearance; l.outfit.hat = h; return l }
+    exit(PoseSheet.portraits(looks).map { ImageFile.writePNG($0, to: out) } == true ? 0 : 1)
+}
 if let out = value("--portraits") {             // the resting pose, large
     DebugMemoryGuard.start()
     exit(PoseSheet.portraits(Samples.all(species)).map { ImageFile.writePNG($0, to: out) } == true ? 0 : 1)

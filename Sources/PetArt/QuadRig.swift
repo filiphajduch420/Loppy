@@ -49,11 +49,9 @@ extension QuadRig {
     func parts() -> [RigPart] {
         let whole = CGAffineTransform(scaleX: size, y: size), onNeck = place.map.concatenating(whole), h = head()
         var front = h.front
-        // Upright ears stand on both sides of a cap, hanging ones come out from under it.
-        let between = look.ears == .upright && Wear.sitsBetweenEars(look.outfit)
-        if let hat = Wear.hat(look.outfit, at: joints.crown + CGPoint(between || look.ears == .floppy ? 0 : -1.5, 0), size: joints.hatSize, tilt: 3) {
-            front.insert(hat, at: between ? front.firstIndex { $0.id == .earNear } ?? front.count : front.count)
-        }
+        // In front of the ears: upright ones look out on both sides of it. Behind the near ear there would be little left to see.
+        let isCap = look.outfit.hat == .santa || look.outfit.hat == .beanie, up = look.ears == .upright
+        if let hat = Wear.hat(look.outfit, at: joints.crown + CGPoint(!up ? 0 : isCap ? -0.5 : -1.5, 0), size: joints.hatSize, tilt: 3, stands: up) { front.append(hat) }
         return h.behind.map { $0.mapped(onNeck) } + coat.body().map { $0.mapped(whole) } + front.map { $0.mapped(onNeck) }
     }
 
