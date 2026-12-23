@@ -2,7 +2,7 @@
 
 What users notice. Versions follow [Semantic Versioning](https://semver.org).
 
-## 0.2.0 – not released yet
+## 0.2.0 – 23 December 2026
 
 - **Accessories.** A collar, scarf, bandana or bow tie, and something for the head, in any color. In December your pet puts on a Santa hat, and on the day it moved in a party hat; you can switch that off.
 - **Ball and treats.** Throw a ball from the menu: a dog brings it back, a cat hunts it, a rabbit pushes it with its nose. Or give a bone, a fish or a carrot.

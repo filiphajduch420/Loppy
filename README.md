@@ -66,6 +66,13 @@ What they do all day:
   <img src="docs/media/poses-light.png" alt="Eight pictures: walking, hopping, sitting, lying down, sleeping, eating, being petted and stretching.">
 </picture>
 
+Play with it, or dress it up:
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/media/play-dark.png">
+  <img src="docs/media/play-light.png" alt="Eight pictures: a dog and a cat with a ball, a rabbit with a carrot, a pug and a rabbit sniffing each other, a Santa hat, a scarf with a beanie, a party hat, and a rabbit lying flat.">
+</picture>
+
 ### The app
 
 Everything is behind the paw in the menu bar.

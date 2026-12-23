@@ -10,7 +10,7 @@ import SwiftUI
 @MainActor
 enum UISnapshot {
     private static func pet(_ look: PetAppearance, _ name: String, _ life: Life = Life(), showsName: Bool = false) -> SavedPet {
-        SavedPet(name: name, appearance: look, showsName: showsName, life: life)
+        SavedPet(name: name, appearance: look, showsName: showsName, life: life, celebrates: false)      // the same pictures all year
     }
 
     private static func screens(photos: [URL]) -> [(String, AnyView)] {
@@ -30,7 +30,7 @@ enum UISnapshot {
             return AnyView(view(m))
         }
         func add(_ s: AddPetView.Step, _ urls: [URL] = [], look: PetAppearance = Samples.standard(.rabbit), mode: LifeMode = .immortal, trouble: AppModel.Trouble? = nil) -> AnyView {
-            let d = PetDraft(look)
+            let d = PetDraft(look, celebrates: false)
             d.name = s == .name ? "Bobík" : ""; d.showsName = true; d.mode = mode
             d.photos.add(urls)
             return AnyView(AddPetView(model: AppModel(preview: [], trouble: trouble), draft: d, step: s))
@@ -43,7 +43,7 @@ enum UISnapshot {
         }
         // The sheet needs a photo that was already read.
         func sheet(_ i: Int) -> AnyView {
-            let d = PetDraft(Samples.standard(.rabbit))
+            let d = PetDraft(Samples.standard(.rabbit), celebrates: false)
             d.photos.add([photos[i]])
             return AnyView(SheetPicture(draft: d))
         }

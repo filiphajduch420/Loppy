@@ -23,6 +23,7 @@ enum Showcase {
             save("animals-\(end)") { animals(dark: dark) }
             save("poses-\(end)") { poses(dark: dark) }
             save("builds-\(end)") { builds(dark: dark) }
+            save("play-\(end)") { play(dark: dark) }
             if wanted("walk-\(end)") { ok = film(dark: dark, to: "\(folder)/walk-\(end).gif") && ok }
         }
         save("icon") { AppIcon.image(pixels: 512) }

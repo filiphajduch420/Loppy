@@ -95,6 +95,53 @@ extension Showcase {
         return p.c.makeImage()
     }
 
+    static func dressed(_ look: PetAppearance, _ outfit: Outfit) -> PetAppearance { var l = look; l.outfit = outfit; return l }
+
+    /// A ball or a treat on the ground, `ahead` points in front of the feet; before the animal, so that its paws cover it.
+    static func prop(_ p: Picture, _ picture: (image: CGImage, size: CGSize)?, at foot: CGPoint, ahead: CGFloat) {
+        guard let b = picture else { return }
+        p.glow(CGPoint(x: foot.x + ahead, y: foot.y + 1), b.size.width * 0.5, 4, Picture.color(0x000000, p.dark ? 0.4 : 0.24))
+        p.c.draw(b.image, in: CGRect(x: foot.x + ahead - b.size.width / 2, y: foot.y, width: b.size.width, height: b.size.height))
+    }
+
+    /// What there is to do together, in tiles of the README and on the website: the name, the tint, the drawing on a given floor.
+    static var together: [(name: String, title: String, tint: (UInt32, UInt32), draw: (Picture, CGPoint) -> Void)] {
+        func ball(_ p: Picture) -> (image: CGImage, size: CGSize)? { Prop.ball(unit: 1.3, scale: p.scale) }
+        return [
+            ("ball", "Plays ball", sky, { p, f in
+                prop(p, ball(p), at: f, ahead: 104)
+                p.pet(dressed(kind(.dogMedium), Outfit(neck: .collar)), .special, 0.35, at: CGPoint(x: f.x - 26, y: f.y), height: 132)
+            }),
+            ("hunt", "Hunts the ball", leaf, { p, f in
+                prop(p, ball(p), at: f, ahead: 112)
+                p.pet(kind(.catUsual), .stalk, 0.5, at: CGPoint(x: f.x - 18, y: f.y), height: 128)
+            }),
+            ("treat", "Gets a treat", sand, { p, f in
+                p.pet(pepa, .sit, at: CGPoint(x: f.x - 34, y: f.y), height: 128)
+                prop(p, Prop.snack(.rabbit, unit: 1.5, scale: p.scale), at: f, ahead: 62)
+            }),
+            ("meet", "Makes friends", sky, { p, f in
+                p.pet(kind(.dogFlatFaced), .sniff, 0.5, at: CGPoint(x: f.x - 62, y: f.y), height: 108)
+                p.pet(Samples.dutch, .sniff, 0.5, at: CGPoint(x: f.x + 72, y: f.y), height: 96, right: false)
+            }),
+            ("santa", "Santa hat in December", leaf, { p, f in p.pet(dressed(tuxedo, Outfit(hat: .santa)), .sit, at: f, height: 122) }),
+            ("scarf", "Scarf and beanie", sky, { p, f in
+                p.pet(dressed(kind(.dogSpitz), Outfit(neck: .scarf, hat: .beanie)), at: CGPoint(x: f.x - 6, y: f.y), height: 122)
+            }),
+            ("party", "Party hat", sand, { p, f in p.pet(dressed(pepa, Outfit(hat: .party, hatColor: Outfit.blue)), at: CGPoint(x: f.x - 4, y: f.y), height: 122) }),
+            ("flop", "Flops down", leaf, { p, f in p.pet(Samples.agouti, .lounge, at: f, height: 128) }),
+        ]
+    }
+
+    static func play(dark: Bool) -> CGImage? {
+        let w: CGFloat = 335, h: CGFloat = 236, gap: CGFloat = 20
+        guard let p = Picture(4 * (w + gap) - gap, 2 * (h + gap) - gap, dark: dark) else { return nil }
+        for (i, cell) in together.enumerated() {
+            tile(p, CGRect(x: CGFloat(i % 4) * (w + gap), y: i < 4 ? h + gap : 0, width: w, height: h), cell.title, tint: cell.tint) { cell.draw(p, $0) }
+        }
+        return p.c.makeImage()
+    }
+
     static func builds(dark: Bool) -> CGImage? {
         let w: CGFloat = 335, h: CGFloat = 206, gap: CGFloat = 20
         guard let p = Picture(4 * (w + gap) - gap, h, dark: dark) else { return nil }

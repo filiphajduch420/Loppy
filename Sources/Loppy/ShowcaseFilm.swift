@@ -131,6 +131,7 @@ extension Showcase {
             ("meal", { meal($0, at: CGPoint(x: foot.x - 24, y: foot.y)) }),
             ("called", { $0.pet(kind(.dogSpitz), PetFilm.walk(kind(.dogSpitz), strides: 0.32, pixelHeight: Int(PetShape.canvas(kind(.dogSpitz)).height * 148 / PetShape.height(.dog) * 2)), at: foot, height: 148) }),
         ]
+        for t in together { let p = Picture(size.w, size.h, scale: 2, dark: false); if let p { t.draw(p, foot) }; save("do-\(t.name)", p) }
         for (name, draw) in scenes { let p = Picture(size.w, size.h, scale: 2, dark: false); if let p { draw(p) }; save("do-\(name)", p) }
         return ok
     }
