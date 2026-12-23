@@ -12,7 +12,7 @@ strip -x "$APP/Contents/MacOS/Loppy"
 cp Info.plist "$APP/Contents/Info.plist"
 cp -R Resources/*.lproj "$APP/Contents/Resources/"
 # The icon is drawn by a script into build/AppIcon.icns; without either the app has the system's plain icon.
-if [[ -f scripts/make-icon.sh && ( ! -f build/AppIcon.icns || scripts/make-icon.sh -nt build/AppIcon.icns ) ]]; then zsh scripts/make-icon.sh; fi
+if [[ ! -f build/AppIcon.icns || -n "$(find scripts/make-icon.sh Sources/PetArt -newer build/AppIcon.icns)" ]]; then zsh scripts/make-icon.sh; fi
 if [[ -f build/AppIcon.icns ]]; then cp build/AppIcon.icns "$APP/Contents/Resources/"; fi
 CERT="$(security find-identity -v -p codesigning 2>/dev/null | awk '/"Apple Development/ {print $2; exit}')"
 codesign --force --sign "${CERT:--}" "$APP"

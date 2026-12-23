@@ -31,6 +31,7 @@ if [[ -z "$TEST" ]]; then
 fi
 
 T="$(mktemp -d)"; trap 'rm -rf "${T:?}"' EXIT
+rm -f build/AppIcon.icns    # drawn anew, never one from an older drawing
 ./build.sh
 APP="$T/image/Loppy.app"
 mkdir "$T/image"; cp -R build/Loppy.app "$APP"
