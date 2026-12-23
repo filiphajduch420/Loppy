@@ -53,7 +53,9 @@ plutil -replace LoppyRelease -bool true "$P"
 cp LICENSE "$APP/Contents/Resources/LICENSE"
 codesign --force --options runtime --sign - "$APP"
 codesign --verify --strict "$APP"
-codesign -dv "$APP" 2>&1 | grep -q 'Signature=adhoc' || stop "the app is not signed ad hoc"
+# Not through a pipe: "grep -q" leaves early, codesign then fails, and pipefail takes that for a wrong signature.
+SIGNED="$(codesign -dv "$APP" 2>&1)"
+[[ "$SIGNED" == *Signature=adhoc* ]] || stop "the app is not signed ad hoc"
 grep -rqF "$HOME" "$APP" && stop "the app contains the path of your home folder, and with it your name"
 
 ln -s /Applications "$T/image/Applications"
