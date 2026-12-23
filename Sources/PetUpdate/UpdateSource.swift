@@ -5,7 +5,7 @@ import Foundation
 public struct UpdateSource: Sendable {
     /// Ed25519, base64. The private half is in the owner's keychain (`scripts/sign-update.swift`, `scripts/release.sh`).
     /// As long as this is empty, the app neither looks for updates nor installs any.
-    static let ownersKey = ""
+    static let ownersKey = "UL6ndj507Q84fOcuasLuycT90RJbIMxOGaQ8K6FtGUY="
 
     public static let web = URL(string: "https://github.com/filiphajduch420/Loppy")!
     public static let github = UpdateSource(feed: URL(string: "https://api.github.com/repos/filiphajduch420/Loppy/releases/latest")!,
